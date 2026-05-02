@@ -1,0 +1,12 @@
+node_modules
+dist
+dist-ssr
+*.local
+.vite
+.cache
+.DS_Store
+*.log
+coverage
+.env
+.env.*
+!.env.example
