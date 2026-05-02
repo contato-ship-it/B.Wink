@@ -1,0 +1,33 @@
+{
+  "name": "b-wink",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Tower Defense + Dungeon Sim inspired by 'Me Tornei um Tirano num Jogo de Defesa'",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "icons:generate": "node scripts/generate-icons.mjs"
+  },
+  "dependencies": {
+    "howler": "^2.2.4",
+    "idb-keyval": "^6.2.1",
+    "phaser": "^3.80.1",
+    "zustand": "^4.5.2"
+  },
+  "devDependencies": {
+    "@types/howler": "^2.2.11",
+    "@types/node": "^20.12.7",
+    "autoprefixer": "^10.4.19",
+    "postcss": "^8.4.38",
+    "tailwindcss": "^3.4.3",
+    "typescript": "^5.4.5",
+    "vite": "^5.2.10",
+    "vite-plugin-pwa": "^0.20.0",
+    "vitest": "^1.5.0"
+  }
+}
