@@ -1,15 +1,15 @@
 # Breu, a última luz
 
-Jogo de defesa em faixa, vertical, feito para o iPhone. Você cuida de um farol, chama pequenas luzes vivas e segura a maré de tinta até amanhecer. Nome, personagens, arte, cenários e som são originais, gerados em código, sem imagens de terceiros.
+Jogo de defesa contra hordas, feito para o iPhone em pé. Você cuida de um farol, chama pequenas luzes vivas e monta torres e segura a maré de tinta até amanhecer. Nome, personagens, arte, cenários e som são originais, gerados em código, sem imagens de terceiros.
 
 ## Como jogar
-- Toque nas cartas para chamar tropas. Elas custam luz, que se recupera sozinha.
-- Arraste o dedo na areia para mirar o facho: ele queima e desacelera as sombras.
-- Estoure potes de vagalumes com o facho: a explosão empurra a horda e puxa outros potes.
-- A barra verde enche com as sombras vencidas e libera 1 de 3 poderes, que valem só para aquela noite.
+- A maré de tinta vem da direita como uma parede. Vença todas as sombras da noite para amanhecer.
+- Cada sombra vencida vira luz na hora. Gaste em tropas (cartas) ou em torres, tocando nelas na areia. Cada torre tem 4 níveis.
+- Torres: Cata-vento (tiro rápido), Sino (empurra), Fogos (área) e Prisma (atravessa a maré).
+- Arraste o dedo para mirar o facho do farol: ele queima, freia e estoura potes de vagalumes.
+- Quatro vezes por noite, escolha 1 de 3 poderes, que valem só para aquela noite.
 - Cada noite tem um jeito: vagalumes, enguias, estrelas cadentes, neblina, lua cheia ou o Eclipse.
-- **Avançar / Segurar** decide se a tropa ataca a Fenda ou defende o farol.
-- Vence quem chega ao amanhecer ou sela a Fenda antes (bônus de 50%).
+- Farol quase intacto no fim rende bônus de 35%.
 - As fagulhas compram melhorias, tropas e a próxima era: Chama, Óleo, Faísca, Espetáculo, Céu.
 
 ## Arquivos

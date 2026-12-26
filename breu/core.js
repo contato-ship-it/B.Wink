@@ -1,15 +1,15 @@
 // BREU: regras do jogo. Sem DOM e sem desenho, para rodar também no Node (ver sim.js).
 const Core = (() => {
-  const W = 390, L = 520;                 // campo lógico: y=0 é a Fenda, y=L é o farol
-  const ERA_MULT = 2.3, NIGHT_MULT = 1.36, DENS = .5, BUMP = .95, PAY = .16, RIFT = 1700;
+  const W = 500, L = 330;                 // campo lógico: y é o avanço (0 = maré, L = farol) e x é a largura da praia
+  const ERA_MULT = 2.3, NIGHT_MULT = 1.33, BUMP = .8;
   const rnd = (a, b) => a + Math.random() * (b - a);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
   // papel de cada carta; as eras multiplicam vida e dano
   const ROLE = [
-    { cost: 5,  hp: 44,  dmg: 9,  cd: .65, range: 17,  speed: 50, r: 9,  every: .5 },
-    { cost: 13, hp: 30,  dmg: 11, cd: .8,  range: 125, speed: 40, r: 9,  every: .9 },
-    { cost: 32, hp: 230, dmg: 26, cd: 1.3, range: 52,  speed: 30, r: 15, every: 2.2 },
+    { cost: 6,  hp: 70,  dmg: 10, cd: .45, range: 20,  speed: 46, r: 9,  every: .3 },
+    { cost: 14, hp: 34,  dmg: 6,  cd: .24, range: 150, speed: 34, r: 9,  every: .5 },
+    { cost: 34, hp: 260, dmg: 24, cd: .95, range: 95,  speed: 26, r: 14, every: 1.2 },
   ];
   // atk: soco | tiro | onda (área em volta do alvo) | raio (salta entre alvos) | facho (fura em linha)
   const ERAS = [
@@ -35,22 +35,30 @@ const Core = (() => {
       { id: 'sol',    nome: 'Sol',    atk: 'onda' }] },
   ];
   const FOES = {
-    pingo:    { hp: 13,  dmg: 4,  cd: .9,  range: 15, speed: 32, r: 8,  pay: 1,   from: 1, w: 10 },
-    enguia:   { hp: 9,   dmg: 3,  cd: .6,  range: 14, speed: 58, r: 7,  pay: 1.2, from: 2, w: 3 },
-    cuspidor: { hp: 24,  dmg: 6,  cd: 1.6, range: 95, speed: 25, r: 9,  pay: 2.5, from: 3, w: 1.3 },
-    borrao:   { hp: 150, dmg: 17, cd: 1.4, range: 24, speed: 19, r: 18, pay: 9,   from: 4, w: .35 },
-    eclipse:  { hp: 1500, dmg: 60, cd: 1.8, range: 44, speed: 13, r: 38, pay: 70,  from: 99, w: 0 },
+    pingo:    { hp: 18,  dmg: 4,  cd: .9,  range: 13, speed: 21, r: 8,  pay: 1,   from: 1, w: 10 },
+    enguia:   { hp: 9,   dmg: 3,  cd: .6,  range: 13, speed: 40, r: 7,  pay: 1.2, from: 2, w: 2 },
+    cuspidor: { hp: 24,  dmg: 6,  cd: 1.8, range: 80, speed: 18, r: 9,  pay: 2,   from: 3, w: 1.1 },
+    borrao:   { hp: 170, dmg: 17, cd: 1.4, range: 22, speed: 15, r: 17, pay: 6,   from: 4, w: .35 },
+    eclipse:  { hp: 2200, dmg: 60, cd: 1.8, range: 46, speed: 9, r: 38, pay: 40,  from: 99, w: 0 },
   };
+  // torres: lugares fixos na areia, comprados e melhorados com a luz ganha na luta
+  const TOWERS = [
+    { id: 'cata',   nome: 'Cata-vento', cost: 22, from: 1, x: -118, y: 44,  cd: .16, range: 210, dmg: 4.5 },
+    { id: 'sino',   nome: 'Sino',       cost: 30, from: 1, x: 118,  y: 44,  cd: 3.2, range: 120, dmg: 9 },
+    { id: 'fogos',  nome: 'Fogos',      cost: 48, from: 2, x: -60,  y: 112, cd: 1.7, range: 260, dmg: 24 },
+    { id: 'prisma', nome: 'Prisma',     cost: 60, from: 3, x: 60,   y: 112, cd: 1.5, range: 330, dmg: 20 },
+  ];
+  const TMAX = 4, towerCost = t => Math.round(t.cost * 1.75 ** t.lv);
   // poderes: escolhidos durante a noite, valem só para ela e se acumulam
   const POWERS = {
     largo:    { nome: 'Lente gigante',   txt: 'O facho fica 35% mais largo', max: 3 },
     brasa:    { nome: 'Facho em brasa',  txt: 'Sombras que morrem no facho explodem', max: 3 },
     bateria:  { nome: 'Sem piscar',      txt: 'O facho dura 60% mais e queima mais forte', max: 3 },
-    maisluz:  { nome: 'Maré de luz',     txt: 'Sua luz sobe 45% mais rápido', max: 3 },
+    maisluz:  { nome: 'Maré de luz',     txt: 'Cada sombra vencida rende 35% mais luz', max: 3 },
     enxame:   { nome: 'Enxame',          txt: 'A primeira carta traz mais um de graça', max: 3 },
-    furia:    { nome: 'Pavio curto',     txt: 'A tropa ataca 35% mais rápido', max: 3 },
+    furia:    { nome: 'Pavio curto',     txt: 'Tropas e torres atacam 30% mais rápido', max: 3 },
     faisca:   { nome: 'Curto-circuito',  txt: 'Sombras mortas soltam raios nas vizinhas', max: 3 },
-    canhao:   { nome: 'Canhão do farol', txt: 'O farol dispara sozinho na horda', max: 3 },
+    canhao:   { nome: 'Canhão do farol', txt: 'O farol também dispara sozinho', max: 3 },
     potes:    { nome: 'Ninho',           txt: 'Potes de vagalumes aparecem em dobro', max: 2 },
     colosso:  { nome: 'Colosso',         txt: '1 em cada 4 tropas nasce gigante', max: 3 },
     estrelas: { nome: 'Chuva de astros', txt: 'Estrelas caem em cima das sombras', max: 3 },
@@ -60,10 +68,10 @@ const Core = (() => {
   const TWISTS = {
     calma:    { nome: 'primeira maré' },
     potes:    { nome: 'noite dos vagalumes', dens: 1.2, tip: 'Noite dos vagalumes: potes por toda parte' },
-    enguias:  { nome: 'noite das enguias',   dens: .85, tip: 'Noite das enguias: elas correm!' },
+    enguias:  { nome: 'noite das enguias',   dens: 1.05, tip: 'Noite das enguias: elas correm!' },
     estrelas: { nome: 'noite cadente',       dens: 1.2, tip: 'Noite cadente: o céu está do seu lado' },
     neblina:  { nome: 'noite de neblina',    dens: 1,   tip: 'Neblina: só se vê onde há luz' },
-    cheia:    { nome: 'noite de lua cheia',  dens: 1.4, tip: 'Lua cheia: luz em dobro, maré maior' },
+    cheia:    { nome: 'noite de lua cheia',  dens: 1.4, tip: 'Lua cheia: muito mais luz, maré maior' },
     eclipse:  { nome: 'noite do Eclipse',    dens: 1,   tip: 'O Eclipse vem aí. Guarde o facho para ele' },
   };
   const twist = n => n === 1 ? 'calma' : ['eclipse', 'potes', 'enguias', 'estrelas', n % 10 === 4 ? 'neblina' : 'cheia'][n % 5];
@@ -71,10 +79,8 @@ const Core = (() => {
   const place = n => Math.floor((n - 1) / 5) % PLACES.length;
 
   // forma da faixa de areia em cada lugar
-  const laneC = (p, y) => { const k = y / L, e = Math.sin(k * Math.PI);
-    return W / 2 + e * [18 * Math.sin(k * 6.2), 46 * Math.sin(k * 6.28), 0, 40 * Math.sin(k * 9.4)][p]; };
-  const laneH = (p, y) => { const k = y / L;
-    return [128 + 34 * Math.sin(k * 3.1), 112 + 14 * Math.cos(k * 12), 162 - 74 * Math.exp(-((k - .5) ** 2) / .018), 120 + 26 * Math.sin(k * 7)][p]; };
+  const laneC = (p, y) => W / 2 + [8 * Math.sin(y / 60), 14 * Math.sin(y / 75 + 1), 0, 12 * Math.sin(y / 50)][p];
+  const laneH = (p, y) => [176 + 10 * Math.sin(y / 48), 166 + 14 * Math.cos(y / 40), 182 - 34 * Math.exp(-((y - 175) ** 2) / 2600), 170 + 14 * Math.sin(y / 34)][p];
 
   const novo = () => ({ v: 1, night: 1, best: 1, era: 0, open: [1, 0, 0], coins: 0, up: { chama: 0, farol: 0, lente: 0, brio: 0 }, seen: 0, t: 0 });
   const UPS = {
@@ -84,8 +90,8 @@ const Core = (() => {
     brio:  { nome: 'Brio',  base: 18, g: 1.48 },
   };
   const stat = s => ({
-    luzS: 3 + .36 * s.up.chama,
-    hp: 120 * 1.2 ** s.up.farol,
+    luzS: 2.2 + .3 * s.up.chama,
+    hp: 160 * 1.2 ** s.up.farol,
     beam: 15 * 1.24 ** s.up.lente,
     bat: 100 + 8 * s.up.lente,
     brio: 1.11 ** s.up.brio,
@@ -95,7 +101,7 @@ const Core = (() => {
   const eraCost = s => Math.round(330 * 2.6 ** s.era);
   // aperta cedo, cresce firme até a noite 18 e depois suaviza, quando já não há era nova
   const bump = n => 1 + BUMP * Math.min(1, (n - 1) / 6);
-  const hpK = n => NIGHT_MULT ** (Math.min(n, 18) - 1) * 1.2 ** Math.max(0, n - 18) * bump(n), payK = n => 1.2 ** (n - 1);
+  const hpK = n => NIGHT_MULT ** (Math.min(n, 18) - 1) * 1.2 ** Math.max(0, n - 18) * bump(n), full = n => 58 * 1.33 ** (n - 1);   // fagulhas de uma noite inteira
 
   const buy = (s, kind, i) => {
     const c = kind === 'up' ? upCost(s, i) : kind === 'unit' ? unitCost(s, i) : eraCost(s);
@@ -110,20 +116,27 @@ const Core = (() => {
   };
 
   function battle(s) {
-    const n = s.night, st = stat(s), tw = twist(n), dens = TWISTS[tw].dens || 1, p = place(n), em = ERA_MULT ** s.era;
-    const boss = n % 5 === 0;
-    return { n, p, st, tw, boss, bossOut: !boss, era: s.era, open: s.open.slice(), em,
-      t: 0, dur: 44 + Math.min(n, 16), luz: 20, luzMax: 60 + 4 * s.up.chama, bat: st.bat, batMax: st.bat, dry: false,
-      hp: st.hp, hpMax: st.hp, rift: RIFT * hpK(n), riftMax: RIFT * hpK(n),
-      U: [], E: [], S: [], ev: [], cd: [0, 0, 0], aim: null, hold: false, debt: 0, coins: 0, kills: 0, over: null, id: 1,
-      pw: {}, J: [], jarT: 4, starT: 3, gunT: 1.5, Q: [], xp: 0, lv: 0, need: 9, choice: null, combo: 0, comboT: 0, comboMax: 0,
-      dens: (2.3 + DENS * Math.min(n, 22)) * dens, ref: 14 * em * st.brio };
+    const n = s.night, st = stat(s), tw = twist(n), dens = TWISTS[tw].dens || 1, p = place(n), em = ERA_MULT ** s.era, boss = n % 5 === 0;
+    const total = Math.round(Math.min(260 + 12 * (n - 1), 460) * dens);
+    return { n, p, st, tw, boss, bossOut: !boss, era: s.era, open: s.open.slice(), em, total, sent: 0, crowd: Math.min(80 + 9 * n, 215),
+      t: 0, luz: 34, bat: st.bat, batMax: st.bat, dry: false, hp: st.hp, hpMax: st.hp,
+      T: TOWERS.filter(t => t.from <= n).map(t => ({ ...t, lv: 0, c: 0, sw: 0, a: 0, x: laneC(p, L - t.y) + t.x, y: L - t.y })),
+      U: [], E: [], S: [], ev: [], cd: [0, 0, 0], aim: null, coins: 0, kills: 0, over: null, id: 1,
+      pw: {}, J: [], jarT: 3, starT: 3, gunT: 1.2, Q: [], lv: 0, choice: null, combo: 0, comboT: 0, comboMax: 0, ref: 14 * em * st.brio };
+  }
+  // momentos da noite em que se escolhe um poder, em fração de sombras vencidas
+  const MARKS = [.1, .28, .5, .74];
+  const progress = b => { const a = b.lv ? MARKS[b.lv - 1] : 0, z = MARKS[b.lv]; return z ? clamp((b.kills / b.total - a) / (z - a), 0, 1) : 1; };
+
+  function build(b, i) {
+    const t = b.T[i]; if (b.over || b.choice || !t || t.lv >= TMAX || b.luz < towerCost(t)) return false;
+    b.luz -= towerCost(t); t.lv++; t.c = 0; b.ev.push({ k: 'build', x: t.x, y: t.y, lv: t.lv }); return true;
   }
 
   const has = (b, k) => b.pw[k] || 0;
   function deploy(b, i) {
     const r = ROLE[i];
-    if (b.over || b.choice || !b.open[i] || b.luz < r.cost || b.cd[i] > 0) return false;
+    if (b.over || b.choice || b.U.length > 45 || !b.open[i] || b.luz < r.cost || b.cd[i] > 0) return false;
     b.luz -= r.cost; b.cd[i] = r.every;
     for (let k = 0; k <= (i ? 0 : has(b, 'enxame')); k++) born(b, i);
     return true;
@@ -131,25 +144,25 @@ const Core = (() => {
   function born(b, i) {
     const r = ROLE[i], big = Math.random() < has(b, 'colosso') * .25, d = ERAS[b.era].units[i], hp = r.hp * b.em * b.st.brio * (big ? 2.6 : 1);
     const u = { ...r, big, r: r.r * (big ? 1.5 : 1), id: b.id++, kind: d.id, atk: d.atk, role: i, hp, max: hp, dmg: r.dmg * b.em * b.st.brio * (big ? 2.2 : 1),
-      x: laneC(b.p, L) + rnd(-46, 46), y: L - 4, off: rnd(-.7, .7), c: rnd(0, .3), look: 0, hit: 0, sw: 0, ph: rnd(0, 6), tgt: null };
+      x: laneC(b.p, L) + rnd(-110, 110), y: L - 6, off: rnd(-.7, .7), c: rnd(0, .3), look: 0, hit: 0, sw: 0, ph: rnd(0, 6), tgt: null };
     b.U.push(u); b.ev.push({ k: 'deploy', x: u.x, y: u.y, role: i, big });
   }
 
   function spawn(b, kind, x) {
     const f = FOES[kind], k = hpK(b.n), hp = f.hp * k;
-    b.E.push({ ...f, id: b.id++, kind, foe: 1, hp, max: hp, dmg: f.dmg * 1.19 ** (b.n - 1) * bump(b.n),
-      x: laneC(b.p, 0) + (x ?? rnd(-.8, .8) * 88), y: rnd(-6, 8), off: rnd(-.9, .9), c: rnd(0, .5), look: 0, hit: 0, sw: 0, slow: 0, stun: 0, ph: rnd(0, 6), tgt: null });
+    b.E.push({ ...f, id: b.id++, kind, foe: 1, hp, max: hp, dmg: f.dmg * 1.18 ** (b.n - 1) * bump(b.n),
+      x: laneC(b.p, 0) + (x ?? rnd(-1, 1) * 168), y: rnd(-26, -4), off: rnd(-.95, .95), c: rnd(0, .5), look: 0, hit: 0, sw: 0, slow: 0, stun: 0, ph: rnd(0, 6), tgt: null });
   }
 
   function kill(b, e) {
     e.dead = 1; b.kills++;
-    const pay = e.pay * PAY * payK(b.n); b.coins += pay;
+    const luz = .42 * e.pay ** .8 * (1 + .35 * has(b, 'maisluz')) * (b.tw === 'cheia' ? 1.7 : 1);
+    b.luz += luz; b.coins += full(b.n) / b.total;
     b.combo++; b.comboT = b.combo > 60 ? .32 : .6; b.comboMax = Math.max(b.comboMax, b.combo);
-    if (b.combo % 25 === 0) { b.luz = Math.min(b.luzMax, b.luz + 8); b.ev.push({ k: 'combo', n: b.combo }); }
-    b.xp += Math.min(e.pay, 12);
+    if (b.combo % 25 === 0) { b.luz += 8; b.ev.push({ k: 'combo', n: b.combo }); }
     if (e.slow > 0 && has(b, 'brasa')) b.Q.push({ x: e.x, y: e.y, r: 30 + 7 * has(b, 'brasa'), d: b.ref * (.5 + .4 * has(b, 'brasa')), push: 5, t: .07 });
     if (Math.random() < .1 * has(b, 'faisca')) b.Q.push({ zap: 1, x: e.x, y: e.y, d: b.ref * 1.3, t: .05 });
-    b.ev.push({ k: 'die', x: e.x, y: e.y, r: e.r, kind: e.kind, pay });
+    b.ev.push({ k: 'die', x: e.x, y: e.y, r: e.r, kind: e.kind });
   }
   function hurt(b, o, d) {
     if (o.dead) return;
@@ -161,10 +174,10 @@ const Core = (() => {
   function boom(b, x, y, r, d, push, kind) {
     b.ev.push({ k: 'boom', x, y, r, kind });
     for (const e of b.E) { if (e.dead) continue; const dx = e.x - x, dy = e.y - y, l = Math.hypot(dx, dy) || 1; if (l > r + e.r) continue;
-      const f = push * 8 / e.r; e.x += dx / l * f; e.y += dy / l * f - f * .5; e.stun = Math.max(e.stun || 0, e.r > 30 ? .15 : .45); hurt(b, e, d); }
+      const f = push * 8 / e.r; e.x += dx / l * f * .6; e.y -= Math.abs(dy / l) * f * .5 + f * .7; e.stun = Math.max(e.stun || 0, e.r > 30 ? .15 : .45); hurt(b, e, d); }
   }
   // o que acontece quando o pote estoura: sempre limpa as sombras pequenas
-  const potDmg = b => Math.max(b.ref * 3, 30 * hpK(b.n));
+  const potDmg = b => Math.max(b.ref * 3, 40 * hpK(b.n));
   function draft(b) {
     const pool = Object.keys(POWERS).filter(k => has(b, k) < POWERS[k].max && (k !== 'clarao' || b.hp < b.hpMax * .75)), out = [];
     while (out.length < 3 && pool.length) out.push(pool.splice(Math.random() * pool.length | 0, 1)[0]);
@@ -172,7 +185,7 @@ const Core = (() => {
   }
   function pick(b, k) {
     if (!b.choice?.includes(k)) return false;
-    b.pw[k] = has(b, k) + 1; b.choice = null; b.xp -= b.need; b.lv++; b.need = Math.round((9 + 8 * b.lv) * b.dens / 2.7);
+    b.pw[k] = has(b, k) + 1; b.choice = null; b.lv++;
     if (k === 'bateria') { b.batMax *= 1.6; b.bat = b.batMax; b.dry = false; }
     if (k === 'clarao') { b.hp = Math.min(b.hpMax, b.hp + b.hpMax * .5); boom(b, laneC(b.p, L), L, 620, potDmg(b), 60, 'clarao'); }
     else boom(b, laneC(b.p, L), L - 20, 150, b.ref, 40, 'onda');   // todo poder abre espaço na frente do farol
@@ -183,7 +196,7 @@ const Core = (() => {
   function strike(b, u, t) {
     const E = b.E, near = (x, y, r) => E.filter(e => !e.dead && (e.x - x) ** 2 + (e.y - y) ** 2 < (r + e.r) ** 2);
     if (u.atk === 'soco') { hurt(b, t, u.dmg); b.ev.push({ k: 'hit', x: t.x, y: t.y }); }
-    else if (u.atk === 'tiro') b.S.push({ x: u.x, y: u.y - 14, t, tx: t.x, ty: t.y, dmg: u.dmg, sp: 270, r: 20, era: b.era });
+    else if (u.atk === 'tiro') b.S.push({ x: u.x, y: u.y - 14, t, tx: t.x, ty: t.y, dmg: u.dmg, sp: 430, r: 0, era: b.era });
     else if (u.atk === 'onda') { for (const e of near(t.x, t.y, 34)) hurt(b, e, u.dmg); b.ev.push({ k: 'onda', x: t.x, y: t.y, r: 40 }); }
     else if (u.atk === 'raio') {
       const pts = [[u.x, u.y - 20]], done = new Set(); let c = t, d = u.dmg * 1.15;
@@ -220,32 +233,28 @@ const Core = (() => {
           o.x += (d2 ? dx / d : Math.random() - .5) * f; o.y += dy / d * f * .8; }
       }
       const c = laneC(b.p, o.y), h = laneH(b.p, clamp(o.y, 0, L)) - o.r;
-      o.x = clamp(o.x, c - h, c + h); o.y = clamp(o.y, -8, L);
+      o.x = clamp(o.x, c - h, c + h); o.y = clamp(o.y, -34, L);
     }
   }
 
   function step(b, dt) {
     if (b.over || b.choice) return;
-    if (b.xp >= b.need && b.dur - b.t > 3) { b.choice = draft(b); b.ev.push({ k: 'choice' }); return; }
+    if (b.lv < MARKS.length && b.kills >= MARKS[b.lv] * b.total) { b.choice = draft(b); b.ev.push({ k: 'choice' }); return; }
     b.t += dt; if ((b.comboT -= dt) < 0) b.combo = 0;
-    const { st } = b, k = b.t / b.dur;
-    b.luz = Math.min(b.luzMax, b.luz + st.luzS * (1 + .45 * has(b, 'maisluz')) * (b.tw === 'cheia' ? 2 : 1) * dt);
+    const { st } = b;
+    b.luz += st.luzS * dt;
     for (let i = 0; i < 3; i++) b.cd[i] = Math.max(0, b.cd[i] - dt);
 
-    // maré: já começa cheia, com vagalhões a cada 12 s
-    const surge = b.t % 12 > 8.5 ? 2.6 : 1;
-    if (!b.woke) { b.woke = true; for (let i = 0; i < 9 + Math.min(b.n, 10); i++) { spawn(b, 'pingo'); b.E[b.E.length - 1].y = rnd(20, 170); } }
-    if (b.E.length < 170) b.debt += dt * b.dens * (.6 + 1.3 * k) * surge;
-    while (b.debt > 0) {
-      const pool = Object.entries(FOES).filter(([, f]) => f.w && f.from <= b.n).map(([k, f]) => [k, f, k === 'enguia' && b.tw === 'enguias' ? 8 : f.w]);
-      let r = Math.random() * pool.reduce((a, q) => a + q[2], 0), pick = pool[0];
-      for (const q of pool) { r -= q[2]; if (r <= 0) { pick = q; break; } }
-      spawn(b, pick[0]); b.debt -= pick[1].pay * .8;
-    }
-    if (!b.bossOut && k > .5) { b.bossOut = true; spawn(b, 'eclipse', 0); b.ev.push({ k: 'boss' }); }
+    // a maré é uma parede: enche a borda e repõe por trás o que cai na frente
+    if (!b.pool) b.pool = Object.entries(FOES).filter(([, f]) => f.w && f.from <= b.n).map(([k, f]) => [k, k === 'enguia' && b.tw === 'enguias' ? 9 : f.w]);
+    const one = () => { let r = Math.random() * b.pool.reduce((a, q) => a + q[1], 0); b.sent++; for (const [k, w] of b.pool) if ((r -= w) <= 0) return spawn(b, k); spawn(b, 'pingo'); };
+    if (!b.woke) { b.woke = true; for (let i = 0; i < b.crowd * .6; i++) { one(); b.E[b.E.length - 1].y = rnd(-20, 105); } }
+    const crowd = b.crowd * Math.min(1, .6 + b.t / 45);
+    b.debt = Math.min(6, (b.debt || 0) + dt * 70); while (b.debt > 1) { b.debt--; if (b.E.length < crowd && b.sent < b.total) one(); }
+    if (!b.bossOut && b.kills > b.total * .45) { b.bossOut = true; b.total++; b.sent++; spawn(b, 'eclipse', 0); b.ev.push({ k: 'boss' }); }
 
     // facho do farol, mirado com o dedo
-    b.beamR = 48 * (1 + .35 * has(b, 'largo'));
+    b.beamR = 42 * (1 + .35 * has(b, 'largo'));
     if (b.aim && !b.dry) {
       b.bat -= 22 * dt; if (b.bat <= 0) { b.bat = 0; b.dry = true; }
       const d = st.beam * 1.5 * (1 + .4 * has(b, 'bateria')) * dt;
@@ -254,17 +263,17 @@ const Core = (() => {
     } else { b.bat = Math.min(b.batMax, b.bat + 24 * dt); if (b.dry && b.bat > b.batMax * .3) b.dry = false; }
 
     // potes de vagalumes: o facho esquenta e eles estouram, um puxando o outro
-    if ((b.jarT -= dt) <= 0 && b.J.length < 7) {
-      b.jarT = rnd(5, 7.5) / (1 + has(b, 'potes')) / (b.tw === 'potes' ? 2.6 : 1);
-      const y = rnd(110, 400), h = laneH(b.p, y) - 22; b.J.push({ x: laneC(b.p, y) + rnd(-h, h), y, heat: 0, ph: rnd(0, 6), age: 0 });
+    if ((b.jarT -= dt) <= 0 && b.J.length < 6) {
+      b.jarT = rnd(4.5, 7) / (1 + has(b, 'potes')) / (b.tw === 'potes' ? 2.6 : 1);
+      const y = rnd(70, 215), h = laneH(b.p, y) - 26; b.J.push({ x: laneC(b.p, y) + rnd(-h, h), y, heat: 0, ph: rnd(0, 6), age: 0 });
     }
-    for (const j of b.J) { j.age += dt; if (j.heat >= 1 && !j.dead) { j.dead = 1; boom(b, j.x, j.y, 82, potDmg(b), 26, 'pote'); for (const q of b.J) if (!q.dead && Math.hypot(q.x - j.x, q.y - j.y) < 120) q.heat = Math.max(q.heat, .8), q.lit = 1; } else if (j.lit) j.heat += dt * 1.6; }
+    for (const j of b.J) { j.age += dt; if (j.heat >= 1 && !j.dead) { j.dead = 1; boom(b, j.x, j.y, 74, potDmg(b), 26, 'pote'); for (const q of b.J) if (!q.dead && Math.hypot(q.x - j.x, q.y - j.y) < 120) q.heat = Math.max(q.heat, .8), q.lit = 1; } else if (j.lit) j.heat += dt * 1.6; }
     b.J = b.J.filter(j => !j.dead);
 
     const foe = () => b.E[Math.random() * b.E.length | 0];
     const sky = has(b, 'estrelas') + (b.tw === 'estrelas' ? 1 : 0);
     if (sky && b.E.length && (b.starT -= dt) <= 0) { b.starT = 2.6 / sky; const e = foe(); b.Q.push({ x: e.x, y: e.y, r: 50, d: Math.max(b.ref * 2, 16 * hpK(b.n)), push: 14, t: .5, kind: 'estrela' }); b.ev.push({ k: 'cai', x: e.x, y: e.y }); }
-    if (has(b, 'canhao') && b.E.length && (b.gunT -= dt) <= 0) { b.gunT = 1.5 / has(b, 'canhao'); let t = b.E[0]; for (const e of b.E) if (e.y > t.y) t = e; b.S.push({ x: laneC(b.p, L), y: L - 60, t, tx: t.x, ty: t.y, dmg: 0, boom: 1, sp: 420, r: 0, era: b.era }); }
+    if (has(b, 'canhao') && b.E.length && (b.gunT -= dt) <= 0) { b.gunT = 1.5 / has(b, 'canhao'); let t = b.E[0]; for (const e of b.E) if (e.y > t.y) t = e; b.S.push({ x: laneC(b.p, L), y: L, t, tx: t.x, ty: t.y, dmg: 0, boom: 1, sp: 460, r: 0, era: b.era }); }
     for (const q of b.Q.splice(0)) {
       if ((q.t -= dt) > 0) { b.Q.push(q); continue; }
       if (!q.zap) { boom(b, q.x, q.y, q.r, q.d, q.push, q.kind); continue; }
@@ -272,35 +281,46 @@ const Core = (() => {
       if (pts.length > 1) b.ev.push({ k: 'raio', pts });
     }
 
-    const fury = 1 + .35 * has(b, 'furia');
+    const fury = 1 + .3 * has(b, 'furia');
+    for (const t of b.T) {
+      t.sw -= dt; if (!t.lv || (t.c -= dt * fury) > 0) continue;
+      const pow = b.em * b.st.brio * 1.45 ** (t.lv - 1), d = t.dmg * pow;
+      if (t.id === 'sino') { if (!b.E.some(e => Math.hypot(e.x - t.x, e.y - t.y) < t.range + 10 * t.lv)) continue; boom(b, t.x, t.y, t.range + 12 * t.lv, d, 16 + 4 * t.lv, 'sino'); }
+      else {
+        const e = t.id === 'fogos' ? foe() : nearest(t, b.E, t.range); if (!e || (t.id === 'fogos' && e.y < 0)) continue;
+        t.a = Math.atan2(e.y - t.y, e.x - t.x);
+        if (t.id === 'cata') b.S.push({ x: t.x + rnd(-6, 6), y: t.y - 8, t: e, tx: e.x, ty: e.y, dmg: d, sp: 480, r: 0, era: b.era });
+        else if (t.id === 'fogos') { b.Q.push({ x: e.x, y: e.y + 6, r: 36 + 4 * t.lv, d, push: 9, t: .55, kind: 'fogos' }); b.ev.push({ k: 'arco', x: t.x, y: t.y, tx: e.x, ty: e.y + 6 }); }
+        else { const ca = Math.cos(t.a), sa = Math.sin(t.a); for (const q of b.E) { const dx = q.x - t.x, dy = q.y - t.y; if (!q.dead && dx * ca + dy * sa > 0 && Math.abs(dy * ca - dx * sa) < 7 + 2 * t.lv + q.r) hurt(b, q, d); } b.ev.push({ k: 'prisma', x: t.x, y: t.y, a: t.a, w: 7 + 2 * t.lv }); }
+      }
+      t.c = t.cd; t.sw = .18;
+    }
     for (const u of b.U) {
       u.c -= dt * fury; u.hit -= dt; u.sw -= dt; u.look -= dt;
-      if (u.look <= 0 || u.tgt?.dead) { u.tgt = nearest(u, b.E, Math.max(u.range + 40, 100)); u.look = .22; }
+      if (u.look <= 0 || u.tgt?.dead) { u.tgt = nearest(u, b.E, Math.max(u.range + 30, 90)); u.look = .22; }
       const t = u.tgt, d = t ? Math.hypot(t.x - u.x, t.y - u.y) - t.r : 1e9;
       u.go = false;
-      if (d < u.range) { if (u.c <= 0) { u.c = u.cd; u.sw = .22; strike(b, u, t); } }
-      else if (!t && u.y < 16 + u.range * .5) {
-        if (u.c <= 0) { u.c = u.cd; u.sw = .22; b.rift -= u.dmg; b.ev.push({ k: 'rift', x: u.x, y: 0 }); }
-      } else {
-        const lim = b.hold ? L * .66 : 0;
+      if (d < u.range) { if (u.c <= 0) { u.c = u.cd; u.sw = .22; strike(b, u, t); }
+        if (u.role && u.y > L - 52 - 30 * Math.abs(u.off)) { u.y -= u.speed * .8 * dt; u.go = true; } }   // avança atirando até sair da frente do farol
+      else {
         const tx = t ? t.x : laneC(b.p, u.y) + u.off * laneH(b.p, u.y), ty = t ? t.y : u.y - 60;
         const l = Math.hypot(tx - u.x, ty - u.y) || 1;
-        if (!(b.hold && u.y < lim && ty < u.y)) { u.x += (tx - u.x) / l * u.speed * dt; u.y += (ty - u.y) / l * u.speed * dt; u.go = true; }
+        if (t || u.y > L * .42) { u.x += (tx - u.x) / l * u.speed * dt; u.y += (ty - u.y) / l * u.speed * dt; u.go = true; }
       }
     }
     for (const e of b.E) {
       if (e.dead) continue;
       e.c -= dt; e.hit -= dt; e.sw -= dt; e.look -= dt; e.slow -= dt; e.go = false;
       if ((e.stun -= dt) > 0) continue;
-      const m = e.slow > 0 ? .4 : 1;
-      if (e.look <= 0 || e.tgt?.dead) { e.tgt = nearest(e, b.U, Math.max(e.range + 20, 62)); e.look = .3; }
+      const m = (e.slow > 0 ? .4 : 1) * (b.sent >= b.total && b.E.length < 40 ? 1.7 : 1);
+      if (e.look <= 0 || e.tgt?.dead) { e.tgt = nearest(e, b.U, Math.max(e.range + 12, 40)); e.look = .3; }
       const t = e.tgt, d = t ? Math.hypot(t.x - e.x, t.y - e.y) - t.r : 1e9;
       e.go = false;
       if (d < e.range) { if (e.c <= 0) { e.c = e.cd / m; e.sw = .22;
         if (e.kind === 'cuspidor') b.S.push({ foe: 1, x: e.x, y: e.y - 8, t, tx: t.x, ty: t.y, dmg: e.dmg, sp: 170, r: 0 });
         else if (e.kind === 'eclipse') { for (const u of b.U) if (Math.hypot(u.x - t.x, u.y - t.y) < 34) hurt(b, u, e.dmg); b.ev.push({ k: 'tinta', x: t.x, y: t.y }); }
         else hurt(b, t, e.dmg); } }
-      else if (!t && e.y > L - 8 - e.range * .5) {
+      else if (!t && e.y > L - 6 - e.range * .5) {
         if (e.c <= 0) { e.c = e.cd / m; e.sw = .22; b.hp -= e.dmg; b.ev.push({ k: 'farol' }); }
       } else {
         const tx = t ? t.x : laneC(b.p, e.y) + e.off * laneH(b.p, clamp(e.y, 0, L)) * .85, ty = t ? t.y : e.y + 60;
@@ -323,20 +343,19 @@ const Core = (() => {
     separate(b, b.U, dt); separate(b, b.E, dt);
 
     if (b.hp <= 0) { b.hp = 0; b.over = 'perdeu'; }
-    else if (b.rift <= 0) { b.rift = 0; b.over = 'fechou'; }
-    else if (b.t >= b.dur) b.over = 'amanheceu';
+    else if (b.kills >= b.total) b.over = 'amanheceu';
   }
 
   // fecha a noite e devolve o que foi ganho
   function settle(s, b) {
     const win = b.over !== 'perdeu';
-    const bonus = win ? (12 + b.coins * (b.over === 'fechou' ? .5 : .2)) : 0;
+    const clean = win && b.hp > b.hpMax * .85, bonus = win ? b.coins * (clean ? .35 : .1) : 0;   // farol inteiro vale mais
     const got = Math.round(b.coins + bonus);
     s.coins += got;
     if (win) { s.night++; s.best = Math.max(s.best, s.night); }
-    return { win, got };
+    return { win, got, clean };
   }
 
-  return { W, L, ROLE, ERAS, FOES, PLACES, UPS, POWERS, TWISTS, twist, pick, place, laneC, laneH, novo, stat, upCost, unitCost, eraCost, buy, battle, deploy, step, settle, clamp, rnd };
+  return { W, L, ROLE, ERAS, FOES, PLACES, TOWERS, TMAX, towerCost, build, progress, UPS, POWERS, TWISTS, twist, pick, place, laneC, laneH, novo, stat, upCost, unitCost, eraCost, buy, battle, deploy, step, settle, clamp, rnd };
 })();
 if (typeof module !== 'undefined') module.exports = Core;

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Breu, a última luz</title>
-<meta name="claude:search" content="Jogo de defesa em faixa para celular, na vertical, em português. A pessoa invoca pequenas luzes vivas, mira o facho de um farol com o dedo, estoura potes de vagalumes e escolhe poderes no meio da noite para segurar uma maré de criaturas de tinta até amanhecer. Entre as noites, compra melhorias e evolui por cinco eras da luz. Visual ilustrado de praia noturna. Outros nomes: tower defense, lane defense, roguelite.">
+<meta name="claude:search" content="Jogo de defesa para celular, em português. A pessoa invoca pequenas luzes vivas, monta torres na areia, mira o facho de um farol com o dedo, estoura potes de vagalumes e escolhe poderes no meio da noite para segurar uma maré de criaturas de tinta até amanhecer. Entre as noites, compra melhorias e evolui por cinco eras da luz. Visual ilustrado de praia noturna. Outros nomes: tower defense, lane defense, roguelite.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -17,7 +17,7 @@
 </head>
 <body>
 <div id="stage">
-  <canvas id="cv" aria-label="Campo de batalha: arraste para mirar o farol"></canvas>
+  <canvas id="cv" aria-label="Campo de batalha: arraste para mirar o farol, toque nas torres para comprar"></canvas>
 
   <header id="top">
     <div class="pill" id="coins"><canvas class="sp" width="44" height="44"></canvas><b id="coinN">0</b></div>
@@ -41,12 +41,11 @@
   <section id="fight" hidden>
     <div id="xp" aria-label="Próximo poder"><i></i></div>
     <div class="bars">
+      <div class="pill" id="luz"><i></i><b id="luzT">0</b></div>
       <div class="bar" id="hpB"><i></i><span>Farol</span></div>
       <div class="bar" id="batB"><i></i><span>Facho</span></div>
-      <button id="hold" aria-pressed="false">Avançar</button>
     </div>
     <div id="cards"></div>
-    <div class="bar" id="luzB"><i></i><span id="luzT"></span></div>
   </section>
 
   <div id="draft" hidden><h2>Escolha um poder</h2><div id="opts"></div></div>

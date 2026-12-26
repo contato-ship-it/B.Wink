@@ -11,7 +11,7 @@ const Art = (() => {
     const f = (k, col) => path(c, col, q => { q.moveTo(x + lean * s * k, y - 15 * s * k); q.bezierCurveTo(x + 10 * s * k, y - 5 * s * k, x + 7 * s * k, y + 4 * s * k, x, y + 4 * s * k); q.bezierCurveTo(x - 8 * s * k, y + 4 * s * k, x - 8 * s * k, y - 4 * s * k, x + lean * s * k, y - 15 * s * k); });
     f(1, a); f(.58, b);
   };
-  // rosto: olhos ovais com brilho e bochecha, sempre olhando para a Fenda
+  // rosto: olhos ovais com brilho e bochecha, sempre olhando para quem joga
   const face = (c, x, y, s = 1, col = DARK) => {
     for (const d of [-1, 1]) { el(c, x + d * 3.6 * s, y, 1.7 * s, 2.1 * s, col); el(c, x + d * 3.6 * s + .5, y - .8 * s, .65 * s, .65 * s, '#fff'); }
     c.beginPath(); c.arc(x, y + 2.6 * s, 1.7 * s, .3, 2.84); c.strokeStyle = col; c.lineWidth = 1 * s; c.lineCap = 'round'; c.stroke();
@@ -73,25 +73,22 @@ const Art = (() => {
   const lg = (c, y0, y1, a, b) => { const g = c.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, a); g.addColorStop(1, b); return g; };
 
   function backdrop(g, p, dawn) {
-    const { sw, sh, dpr, s, y0, y1, fy, C } = g, P = PAL[p][dawn ? 'd' : 'n'], k = cv(sw * dpr, sh * dpr), c = k.getContext('2d'); c.scale(dpr, dpr);
-    const R = seeded(97 + p * 31), hz = y0 - 10 * s;
+    const { sw, sh, dpr, s, k: q, hz, sx, sy, C } = g, P = PAL[p][dawn ? 'd' : 'n'], k = cv(sw * dpr, sh * dpr), c = k.getContext('2d'); c.scale(dpr, dpr);
+    const R = seeded(97 + p * 31);
     c.fillStyle = lg(c, 0, hz, ...P.sky); c.fillRect(0, 0, sw, hz + 1);
-    if (dawn) { el(c, sw * .5, hz - 4 * s, 60 * s, 60 * s, 'rgba(255,255,255,.25)'); el(c, sw * .5, hz - 4 * s, 40 * s, 40 * s, '#fff6d2'); }
+    if (dawn) { el(c, sw * .72, hz - 6 * s, 62 * s, 62 * s, 'rgba(255,255,255,.25)'); el(c, sw * .72, hz - 6 * s, 42 * s, 42 * s, '#fff6d2'); }
     else for (let i = 0; i < 46; i++) el(c, R() * sw, R() * hz * .85, .5 + R() * 1.1, undefined, `rgba(255,250,225,${.3 + R() * .6})`);
-    for (let i = 0; i < 2; i++) path(c, P.far, q => { const w = sw * (.42 - i * .08), x = i ? sw - w + 20 : -20; q.moveTo(x, hz + 1); q.bezierCurveTo(x + w * .2, hz - 34 * s, x + w * .45, hz - 12 * s, x + w * .6, hz - 22 * s); q.quadraticCurveTo(x + w * .85, hz - 20 * s, x + w, hz + 1); });
+    for (let i = 0; i < 2; i++) path(c, P.far, b => { const w = sw * (.5 - i * .14), x = i ? sw - w * .8 : -30; b.moveTo(x, hz + 1); b.bezierCurveTo(x + w * .2, hz - 34 * s, x + w * .45, hz - 12 * s, x + w * .6, hz - 22 * s); b.quadraticCurveTo(x + w * .85, hz - 20 * s, x + w, hz + 1); });
     c.fillStyle = lg(c, hz, sh, ...P.sea); c.fillRect(0, hz, sw, sh - hz);
-    c.globalAlpha = .3; for (let i = 0; i < 80; i++) { const y = hz + 5 + (sh - hz) * R() ** 1.4, w = (5 + 24 * (y - hz) / (sh - hz)) * s, x = R() * sw; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + w / 2, y - 3 * s, x + w, y); c.strokeStyle = P.foam; c.lineWidth = 1.2 * s; c.lineCap = 'round'; c.stroke(); } c.globalAlpha = 1;
-    // faixa de areia
-    const L = C.L, X = v => sw / 2 + (v - C.W / 2) * s, lane = grow => { c.beginPath(); const pts = [];
-      for (let y = -14; y <= L + 150; y += 12) { const q = C.clamp(y, 0, L), flare = y > L ? (y - L) * .5 : y < 0 ? y * 5 : 0; pts.push([C.laneC(p, q), C.laneH(p, q) + grow + flare + 4 * Math.sin(y * .11 + p), fy(y)]); }
-      pts.forEach(([cx, h, y], i) => i ? c.lineTo(X(cx - h), y) : c.moveTo(X(cx - h), y)); pts.reverse().forEach(([cx, h, y]) => c.lineTo(X(cx + h + 3 * Math.cos(y * .07)), y)); c.closePath(); };
-    c.globalAlpha = .28; lane(26); c.fillStyle = P.foam; c.fill(); c.globalAlpha = .75; lane(17); c.fill(); c.globalAlpha = 1;
-    lane(13); c.fillStyle = P.sand2; c.fill(); c.save(); c.translate(0, -5 * s); lane(11); c.fillStyle = P.sand; c.fill(); c.clip();
-    for (let i = 0; i < 90; i++) { const y = R() * L, x = C.laneC(p, y) + (R() * 2 - 1) * C.laneH(p, y); if (i % 3) el(c, X(x), fy(y), 1.4 * s, 1 * s, P.sand2); else { c.beginPath(); c.moveTo(X(x), fy(y)); c.quadraticCurveTo(X(x + 9), fy(y) - 3 * s, X(x + 18), fy(y)); c.strokeStyle = P.sand2; c.lineWidth = 1.5 * s; c.stroke(); } }
+    c.globalAlpha = .3; for (let i = 0; i < 90; i++) { const y = hz + 4 + (sh - hz) * R(), w = (8 + 16 * R()) * s, x = R() * sw; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + w / 2, y - 3 * s, x + w, y); c.strokeStyle = P.foam; c.lineWidth = 1.3 * s; c.lineCap = 'round'; c.stroke(); } c.globalAlpha = 1;
+    // língua de areia, do farol (esquerda) até a maré (direita)
+    const edge = (y, d, grow) => { const v = C.clamp(y, 0, C.L), wob = 5 * Math.sin(y * .09 + p * 2 + d) + 3 * Math.sin(y * .21 + d * 2); return [sx(y), sy(C.laneC(p, v) + d * (C.laneH(p, v) + grow + wob))]; };
+    const lane = grow => { c.beginPath(); for (let y = C.L + 90; y >= -60; y -= 9) c.lineTo(...edge(y, -1, grow)); for (let y = -60; y <= C.L + 90; y += 9) c.lineTo(...edge(y, 1, grow)); c.closePath(); };
+    c.globalAlpha = .28; lane(27); c.fillStyle = P.foam; c.fill(); c.globalAlpha = .75; lane(18); c.fill(); c.globalAlpha = 1;
+    lane(13); c.fillStyle = P.sand2; c.fill(); c.save(); c.translate(0, -6 * s); lane(12); c.fillStyle = P.sand; c.fill(); c.clip();
+    for (let i = 0; i < 130; i++) { const x = R() * sw, y = sy(R() * C.W); if (i % 3) el(c, x, y, 1.5 * s, 1.1 * s, P.sand2); else { c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 9 * s, y - 4 * s, x + 18 * s, y); c.strokeStyle = P.sand2; c.lineWidth = 1.5 * s; c.stroke(); } }
     c.restore();
-    // vizinhança de cada lugar
-    const spots = []; for (let i = 0; i < 17; i++) { const y = 14 + i * 34 + R() * 12, d = i % 2 ? 1 : -1; spots.push([C.laneC(p, Math.min(y, L)) + d * (C.laneH(p, Math.min(y, L)) + 24 + R() * 22), y, .75 + R() * .5]); }
-    for (const [x, y, z] of spots) { c.save(); c.translate(X(x), fy(y)); c.scale(s * z, s * z); prop(c, p, P, R); c.restore(); }
+    for (const d of [-1, 1]) for (let i = 0; i < 6; i++) { const y = C.L + 30 - i * 62 - R() * 26, [x, py] = edge(y, d, 22 + R() * 16), z = (.75 + R() * .45) * Math.min(1, q / s + .15); c.save(); c.translate(x, py + (d > 0 ? 16 * s : 0)); c.scale(s * z, s * z); prop(c, p, P, R); c.restore(); }
     return k;
   }
   function prop(c, p, P, R) {
@@ -113,11 +110,19 @@ const Art = (() => {
     rr(c, -11, -113, 22, 23, 4, '#ffeeb0'); face(c, 0, -102, 1.25); line(c, '#2c5160', 2, [[-11, -112], [-11, -91]]); line(c, '#2c5160', 2, [[11, -112], [11, -91]]);
     path(c, '#c4465a', q => { q.moveTo(-15, -112); q.quadraticCurveTo(-8, -126, 0, -128); q.quadraticCurveTo(8, -126, 15, -112); }); el(c, 0, -130, 3, 3, '#ffd978');
   }
-  function rift(c, t, life) {
-    c.save(); c.scale(1, .42);
-    for (let i = 0; i < 3; i++) { const r = 74 - i * 17, col = ['#b93a63', INK2, INK][i]; c.beginPath(); for (let a = 0; a <= 40; a++) { const q = a / 40 * T, k = r + 5 * Math.sin(q * 5 + t * (1.4 + i)) + 4 * Math.sin(q * 3 - t * 2); c.lineTo(Math.cos(q) * k, Math.sin(q) * k); } c.closePath(); c.fillStyle = col; c.fill(); }
-    c.restore(); for (let i = 0; i < 5; i++) { const x = (i - 2) * 24, k = Math.sin(t * 1.7 + i * 1.3); c.beginPath(); c.moveTo(x, 4); c.bezierCurveTo(x + k * 7, -9, x - k * 8, -16, x + k * 10, -26 - 5 * k); c.strokeStyle = INK; c.lineWidth = 6 - Math.abs(i - 2); c.lineCap = 'round'; c.stroke(); }
+  // a maré: parede de tinta viva na borda direita, de y0 a y1, com a crista em x
+  function tide(c, x, y0, y1, w, s, t) {
+    for (const [off, col, sp] of [[-16, '#b93a63', 1.1], [-8, INK2, 1.5], [4, INK, 1.9]]) path(c, col, q => { q.moveTo(w + 30, y0 - 20 * s); for (let y = y0 - 20 * s; y <= y1 + 20 * s; y += 9 * s) { const u = y / s; q.lineTo(x + off * s + (7 * Math.sin(u * .045 + t * sp) + 4 * Math.sin(u * .12 - t * 2)) * s, y); } q.lineTo(w + 30, y1 + 20 * s); });
+    for (let i = 0; i < 7; i++) { const y = y0 + (i + .5) * (y1 - y0) / 7 + 8 * s * Math.sin(t + i * 2), b = Math.sin(t * .8 + i * 2.4) > .93 ? .12 : 1, r = (3.4 + (i * 7 % 3)) * s; c.save(); c.translate(x + (17 + (i % 2) * 9) * s, y); c.scale(1, b); eye(c, 0, 0, r, -r * .3); c.restore(); }
   }
+  // torres da areia: k = nível, a = tempo, sw = 1 no instante do disparo
+  const TOWER = {
+    cata(c, t, sw) { rr(c, -3, -34, 6, 34, 3, '#8a5a44'); rr(c, -9, -5, 18, 7, 3.5, '#5e3a30'); c.save(); c.translate(0, -36); c.rotate(t * 7); for (let i = 0; i < 4; i++) { c.rotate(T / 4); path(c, i % 2 ? '#ef6a5b' : '#ffe08a', q => { q.moveTo(0, 0); q.quadraticCurveTo(3, -17, 17, -15); q.quadraticCurveTo(14, -4, 0, 0); }); } el(c, 0, 0, 4, 4, '#fff3cf'); c.restore(); },
+    sino(c, t, sw) { line(c, '#7b4a35', 5, [[-16, 0], [-12, -40]]); line(c, '#7b4a35', 5, [[16, 0], [12, -40]]); line(c, '#a56e50', 6, [[-16, -41], [16, -41]]); c.save(); c.translate(0, -39); c.rotate(sw > 0 ? Math.sin(sw * 40) * .4 : Math.sin(t * 2) * .05); el(c, 0, 26, 4, 4, '#8a5a2c'); path(c, '#e0a03c', q => { q.moveTo(-5, 2); q.bezierCurveTo(-13, 6, -10, 18, -15, 25); q.lineTo(15, 25); q.bezierCurveTo(10, 18, 13, 6, 5, 2); }); path(c, '#ffd978', q => { q.moveTo(-5, 3); q.bezierCurveTo(-11, 7, -8, 18, -12, 23); q.lineTo(-6, 23); q.bezierCurveTo(-4, 14, -5, 8, -1, 3); }); face(c, 1, 15, .9); c.restore(); },
+    fogos(c, t, sw) { for (const [x, r, col] of [[-7, -.18, '#8f86c9'], [7, .18, '#3aa9a4'], [0, 0, '#ef6a5b']]) { c.save(); c.translate(x, -16); c.rotate(r); rr(c, -4, -20, 8, 24, 2, col); rr(c, -4, -12, 8, 3, 0, '#fff3cf'); path(c, '#ffe08a', q => { q.moveTo(-5.5, -19); q.lineTo(0, -29); q.lineTo(5.5, -19); }); c.restore(); } path(c, '#c96a4a', q => { q.moveTo(-14, -20); q.quadraticCurveTo(-19, -4, -10, 0); q.lineTo(10, 0); q.quadraticCurveTo(19, -4, 14, -20); }); rr(c, -16, -22, 32, 6, 3, '#e58a62'); face(c, 0, -10, 1); },
+    prisma(c, t, sw) { rr(c, -11, -7, 22, 8, 4, '#4b3a72'); const y = Math.sin(t * 2.4) * 2 - 26; path(c, '#bff4ee', q => { q.moveTo(0, y - 20); q.lineTo(13, y); q.lineTo(0, y + 18); q.lineTo(-13, y); }); path(c, '#ff9fd0', q => { q.moveTo(0, y - 20); q.lineTo(13, y); q.lineTo(3, y); }); path(c, '#8f86ff', q => { q.moveTo(3, y); q.lineTo(13, y); q.lineTo(0, y + 18); }); path(c, '#ffe9a3', q => { q.moveTo(-13, y); q.lineTo(3, y); q.lineTo(0, y + 18); }); face(c, -2, y - 1, .9); },
+  };
+  function pad(c, on) { el(c, 0, 0, 27, 14, on ? 'rgba(255,224,138,.4)' : 'rgba(18,48,57,.3)'); for (let i = 0; i < 12; i++) { const a = i / 12 * T; el(c, Math.cos(a) * 27, Math.sin(a) * 14, 4, 3, i % 3 ? '#fff3cf' : '#ef9f8b'); } }
   function spark(c, x, y, r, col = '#ffe08a') { path(c, col, q => { for (let i = 0; i < 8; i++) { const a = i / 8 * T - T / 4, k = i % 2 ? r * .38 : r; q.lineTo(x + Math.cos(a) * k, y + Math.sin(a) * k); } }); }
 
   // pote de vagalumes: treme e clareia conforme esquenta
@@ -147,5 +152,5 @@ const Art = (() => {
     clarao: c => { arc(c, '#ffe08a', 5, 27, 3.4, 6); arc(c, '#ffc14f', 5, 18, 3.4, 6); at(c, 0, 26, .42, q => lighthouse(q, 0, false, 0)); },
   };
 
-  return { U, E, ICON, pote, sprite, glow, backdrop, lighthouse, rift, spark, el, line, path, flame, setScale: v => { scale = v; } };
+  return { U, E, ICON, pote, sprite, glow, backdrop, lighthouse, tide, TOWER, pad, spark, el, line, path, flame, setScale: v => { scale = v; } };
 })();
