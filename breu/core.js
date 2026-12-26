@@ -1,7 +1,7 @@
 // BREU: regras do jogo. Sem DOM e sem desenho, para rodar também no Node (ver sim.js).
 const Core = (() => {
   const W = 500, L = 330;                 // campo lógico: y é o avanço (0 = maré, L = farol) e x é a largura da praia
-  const ERA_MULT = 2.3, NIGHT_MULT = 1.33, BUMP = .8;
+  const ERA_MULT = 2.3, NIGHT_MULT = 1.345, BUMP = 1.35;
   const rnd = (a, b) => a + Math.random() * (b - a);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -35,20 +35,53 @@ const Core = (() => {
       { id: 'sol',    nome: 'Sol',    atk: 'onda' }] },
   ];
   const FOES = {
-    pingo:    { hp: 18,  dmg: 4,  cd: .9,  range: 13, speed: 21, r: 8,  pay: 1,   from: 1, w: 10 },
+    pingo:    { hp: 25,  dmg: 4,  cd: .9,  range: 13, speed: 21, r: 8,  pay: 1,   from: 1, w: 10 },
     enguia:   { hp: 9,   dmg: 3,  cd: .6,  range: 13, speed: 40, r: 7,  pay: 1.2, from: 2, w: 2 },
     cuspidor: { hp: 24,  dmg: 6,  cd: 1.8, range: 80, speed: 18, r: 9,  pay: 2,   from: 3, w: 1.1 },
     borrao:   { hp: 170, dmg: 17, cd: 1.4, range: 22, speed: 15, r: 17, pay: 6,   from: 4, w: .35 },
     eclipse:  { hp: 2200, dmg: 60, cd: 1.8, range: 46, speed: 9, r: 38, pay: 40,  from: 99, w: 0 },
   };
-  // torres: lugares fixos na areia, comprados e melhorados com a luz ganha na luta
-  const TOWERS = [
-    { id: 'cata',   nome: 'Cata-vento', cost: 22, from: 1, x: -118, y: 44,  cd: .16, range: 210, dmg: 4.5 },
-    { id: 'sino',   nome: 'Sino',       cost: 30, from: 1, x: 118,  y: 44,  cd: 3.2, range: 120, dmg: 9 },
-    { id: 'fogos',  nome: 'Fogos',      cost: 48, from: 2, x: -60,  y: 112, cd: 1.7, range: 260, dmg: 24 },
-    { id: 'prisma', nome: 'Prisma',     cost: 60, from: 3, x: 60,   y: 112, cd: 1.5, range: 330, dmg: 20 },
-  ];
+  // torres: a pessoa monta o conjunto antes da noite; na luta, compra e melhora cada uma com luz
+  const TOWERS = {
+    cata:    { nome: 'Cata-vento', txt: 'Tiro rápido em quem chega perto',        cost: 22, cd: .16, range: 210, dmg: 13 },
+    sino:    { nome: 'Sino',       txt: 'A badalada empurra a maré',              cost: 30, cd: 3.2, range: 112, dmg: 9 },
+    fogos:   { nome: 'Fogos',      txt: 'Rojões que explodem em área',            cost: 46, cd: 1.8, range: 300, dmg: 16 },
+    prisma:  { nome: 'Prisma',     txt: 'Raio de cor que atravessa tudo',         cost: 58, cd: 1.5, range: 330, dmg: 15 },
+    picole:  { nome: 'Picolé',     txt: 'Congela um grupo por um instante',       cost: 34, cd: 2.1, range: 230, dmg: 9 },
+    ancora:  { nome: 'Âncora',     txt: 'Pancada enorme na sombra mais forte',    cost: 42, cd: 1.9, range: 300, dmg: 150 },
+    buzio:   { nome: 'Búzio',      txt: 'Sopro em leque que varre a trilha',      cost: 40, cd: 1.9, range: 150, dmg: 7 },
+    colmeia: { nome: 'Vagalumeiro', txt: 'Solta vagalumes que caçam sozinhos',    cost: 50, cd: .42, range: 400, dmg: 25 },
+    vitrola: { nome: 'Vitrola',    txt: 'O som acelera tropas e torres',          cost: 48, cd: 1.1, range: 0,   dmg: 0 },
+    espelho: { nome: 'Espelho',    txt: 'Raio contínuo que esquenta com o tempo', cost: 60, cd: .1,  range: 240, dmg: 15 },
+  };
   const TMAX = 4, towerCost = t => Math.round(t.cost * 1.75 ** t.lv);
+  // lentes: trocam a arma do próprio farol
+  const LENSES = {
+    facho:   { nome: 'Facho',     txt: 'Queima e freia uma área', r: 42 },
+    estrobo: { nome: 'Estrobo',   txt: 'Pulsa e atordoa a cada batida', r: 50 },
+    dupla:   { nome: 'Dupla',     txt: 'Dois fachos lado a lado', r: 36 },
+    arco:    { nome: 'Arco-íris', txt: 'Fura a maré em linha reta', r: 26 },
+    lupa:    { nome: 'Lupa',      txt: 'Ponto pequeno, calor imenso', r: 25 },
+  };
+  // o caminho: toda noite vencida pela primeira vez entrega alguma coisa
+  const GIFTS = { 1: ['torre', 'fogos'], 2: ['lente', 'estrobo'], 3: ['torre', 'prisma'], 4: ['torre', 'picole'], 5: ['vaga'], 6: ['torre', 'ancora'], 7: ['lente', 'dupla'], 8: ['torre', 'buzio'], 10: ['vaga'], 11: ['torre', 'colmeia'], 12: ['lente', 'arco'], 14: ['torre', 'vitrola'], 16: ['torre', 'espelho'], 18: ['lente', 'lupa'] };
+  const gift = n => { const [k, id] = GIFTS[n] || [n % 5 ? 'bau' : 'estrela'];
+    return k === 'torre' ? { k, id, nome: TOWERS[id].nome, txt: TOWERS[id].txt } : k === 'lente' ? { k, id, nome: 'Lente ' + LENSES[id].nome, txt: LENSES[id].txt }
+      : k === 'vaga' ? { k, nome: 'Mais um lugar de torre', txt: 'Leve uma torre a mais para a noite' } : k === 'estrela' ? { k, nome: 'Estrela-guia', txt: 'Força de tudo +10%, para sempre' } : { k, nome: 'Baú de fagulhas', txt: `+${Math.round(full(n) * .6)} fagulhas` }; };
+  const owned = (s, k) => [...(k === 'torre' ? ['cata', 'sino'] : ['facho']), ...Object.entries(GIFTS).filter(([n, g]) => g[0] === k && +n < s.night).map(([, g]) => g[1])];
+  const slots = s => s.night > 10 ? 6 : s.night > 5 ? 5 : s.night > 3 ? 4 : s.night > 1 ? 3 : 2;
+  const guides = s => { let c = 0; for (let n = 5; n < s.night; n += 5) if (gift(n).k === 'estrela') c++; return c; };
+  const starSum = s => Object.values(s.stars).reduce((a, b) => a + b, 0);
+  const tmCost = (s, id) => Math.round(TOWERS[id].cost * .55 * 1.42 ** (s.tm[id] || 0));
+  // completa saves antigos e enche lugares vazios com torres ainda não usadas
+  function fix(s) {
+    s.tm ||= {}; s.stars ||= {}; s.lens ||= 'facho'; s.kit ||= [];
+    const own = owned(s, 'torre'); s.kit = s.kit.filter((id, i, a) => own.includes(id) && a.indexOf(id) === i).slice(0, slots(s));
+    for (const id of own) if (s.kit.length < slots(s) && !s.kit.includes(id)) s.kit.push(id);
+    if (!owned(s, 'lente').includes(s.lens)) s.lens = 'facho';
+    return s;
+  }
+  const equip = (s, id) => { if (!owned(s, 'torre').includes(id)) return false; const i = s.kit.indexOf(id); if (i >= 0) { if (s.kit.length < 2) return false; s.kit.splice(i, 1); } else { if (s.kit.length >= slots(s)) s.kit.shift(); s.kit.push(id); } return true; };
   // poderes: escolhidos durante a noite, valem só para ela e se acumulam
   const POWERS = {
     largo:    { nome: 'Lente gigante',   txt: 'O facho fica 35% mais largo', max: 3 },
@@ -82,7 +115,12 @@ const Core = (() => {
   const laneC = (p, y) => W / 2 + [8 * Math.sin(y / 60), 14 * Math.sin(y / 75 + 1), 0, 12 * Math.sin(y / 50)][p];
   const laneH = (p, y) => [176 + 10 * Math.sin(y / 48), 166 + 14 * Math.cos(y / 40), 182 - 34 * Math.exp(-((y - 175) ** 2) / 2600), 170 + 14 * Math.sin(y / 34)][p];
 
-  const novo = () => ({ v: 1, night: 1, best: 1, era: 0, open: [1, 0, 0], coins: 0, up: { chama: 0, farol: 0, lente: 0, brio: 0 }, seen: 0, t: 0 });
+  // a trilha: por onde a maré corre, larga na borda e curva até o farol
+  const pathC = (p, y) => W / 2 + Math.sin(clamp(y / L, 0, 1) * Math.PI) * [40 * Math.sin(y / 58 + .4), 44 * Math.sin(y / 44 + 2), 38 * Math.cos(y / 52), 42 * Math.sin(y / 36)][p];
+  const pathH = (p, y) => 84 + 62 * Math.exp(-Math.max(0, y) / 46) + 16 * Math.exp(-((y - L) ** 2) / 1800) + 5 * Math.sin(y / 23 + p);
+  const SPOTS = [[38, -1], [38, 1], [122, -1], [122, 1], [206, -1], [206, 1]];
+
+  const novo = () => ({ v: 1, night: 1, best: 1, era: 0, open: [1, 0, 0], coins: 0, up: { chama: 0, farol: 0, lente: 0, brio: 0 }, seen: 0, t: 0, kit: ['cata', 'sino'], lens: 'facho', tm: {}, stars: {} });
   const UPS = {
     chama: { nome: 'Chama', base: 14, g: 1.5 },
     farol: { nome: 'Farol', base: 10, g: 1.42 },
@@ -94,7 +132,7 @@ const Core = (() => {
     hp: 160 * 1.2 ** s.up.farol,
     beam: 15 * 1.24 ** s.up.lente,
     bat: 100 + 8 * s.up.lente,
-    brio: 1.11 ** s.up.brio,
+    brio: 1.11 ** s.up.brio * (1 + .01 * starSum(s)) * 1.1 ** guides(s),
   });
   const upCost = (s, k) => Math.round(UPS[k].base * UPS[k].g ** s.up[k]);
   const unitCost = (s, i) => Math.round([0, 30, 110][i] * 2.45 ** s.era);
@@ -104,23 +142,25 @@ const Core = (() => {
   const hpK = n => NIGHT_MULT ** (Math.min(n, 18) - 1) * 1.2 ** Math.max(0, n - 18) * bump(n), full = n => 58 * 1.33 ** (n - 1);   // fagulhas de uma noite inteira
 
   const buy = (s, kind, i) => {
-    const c = kind === 'up' ? upCost(s, i) : kind === 'unit' ? unitCost(s, i) : eraCost(s);
+    const c = kind === 'torre' ? tmCost(s, i) : kind === 'up' ? upCost(s, i) : kind === 'unit' ? unitCost(s, i) : eraCost(s);
     if (s.coins < c) return false;
     if (kind === 'unit' && s.open[i]) return false;
     if (kind === 'era' && s.era >= ERAS.length - 1) return false;
     s.coins -= c;
-    if (kind === 'up') s.up[i]++;
+    if (kind === 'torre') s.tm[i] = (s.tm[i] || 0) + 1;
+    else if (kind === 'up') s.up[i]++;
     else if (kind === 'unit') s.open[i] = 1;
     else { s.era++; s.open = [1, 0, 0]; }
     return true;
   };
 
-  function battle(s) {
-    const n = s.night, st = stat(s), tw = twist(n), dens = TWISTS[tw].dens || 1, p = place(n), em = ERA_MULT ** s.era, boss = n % 5 === 0;
+  function battle(s, night = s.night) {
+    fix(s);
+    const n = night, st = stat(s), tw = twist(n), dens = TWISTS[tw].dens || 1, p = place(n), em = ERA_MULT ** s.era, boss = n % 5 === 0;
     const total = Math.round(Math.min(260 + 12 * (n - 1), 460) * dens);
-    return { n, p, st, tw, boss, bossOut: !boss, era: s.era, open: s.open.slice(), em, total, sent: 0, crowd: Math.min(80 + 9 * n, 215),
+    return { n, p, st, tw, boss, bossOut: !boss, era: s.era, open: s.open.slice(), em, total, sent: 0, crowd: Math.min(80 + 8 * n, 185), lens: s.lens, pulse: 0,
       t: 0, luz: 34, bat: st.bat, batMax: st.bat, dry: false, hp: st.hp, hpMax: st.hp,
-      T: TOWERS.filter(t => t.from <= n).map(t => ({ ...t, lv: 0, c: 0, sw: 0, a: 0, x: laneC(p, L - t.y) + t.x, y: L - t.y })),
+      T: s.kit.map((id, i) => { const [dy, d] = SPOTS[i], y = L - dy; return { id, ...TOWERS[id], tm: s.tm[id] || 0, lv: 0, c: 0, sw: 0, a: 0, hot: 0, y, x: pathC(p, y) + d * (pathH(p, y) + 27) }; }),
       U: [], E: [], S: [], ev: [], cd: [0, 0, 0], aim: null, coins: 0, kills: 0, over: null, id: 1,
       pw: {}, J: [], jarT: 3, starT: 3, gunT: 1.2, Q: [], lv: 0, choice: null, combo: 0, comboT: 0, comboMax: 0, ref: 14 * em * st.brio };
   }
@@ -144,14 +184,14 @@ const Core = (() => {
   function born(b, i) {
     const r = ROLE[i], big = Math.random() < has(b, 'colosso') * .25, d = ERAS[b.era].units[i], hp = r.hp * b.em * b.st.brio * (big ? 2.6 : 1);
     const u = { ...r, big, r: r.r * (big ? 1.5 : 1), id: b.id++, kind: d.id, atk: d.atk, role: i, hp, max: hp, dmg: r.dmg * b.em * b.st.brio * (big ? 2.2 : 1),
-      x: laneC(b.p, L) + rnd(-110, 110), y: L - 6, off: rnd(-.7, .7), c: rnd(0, .3), look: 0, hit: 0, sw: 0, ph: rnd(0, 6), tgt: null };
+      x: pathC(b.p, L) + rnd(-80, 80), y: L - 6, off: rnd(-.7, .7), c: rnd(0, .3), look: 0, hit: 0, sw: 0, ph: rnd(0, 6), tgt: null };
     b.U.push(u); b.ev.push({ k: 'deploy', x: u.x, y: u.y, role: i, big });
   }
 
   function spawn(b, kind, x) {
     const f = FOES[kind], k = hpK(b.n), hp = f.hp * k;
     b.E.push({ ...f, id: b.id++, kind, foe: 1, hp, max: hp, dmg: f.dmg * 1.18 ** (b.n - 1) * bump(b.n),
-      x: laneC(b.p, 0) + (x ?? rnd(-1, 1) * 168), y: rnd(-26, -4), off: rnd(-.95, .95), c: rnd(0, .5), look: 0, hit: 0, sw: 0, slow: 0, stun: 0, ph: rnd(0, 6), tgt: null });
+      x: pathC(b.p, 0) + (x ?? rnd(-1, 1) * 140), y: rnd(-26, -4), off: rnd(-.95, .95), c: rnd(0, .5), look: 0, hit: 0, sw: 0, slow: 0, stun: 0, ice: 0, ph: rnd(0, 6), tgt: null });
   }
 
   function kill(b, e) {
@@ -187,8 +227,8 @@ const Core = (() => {
     if (!b.choice?.includes(k)) return false;
     b.pw[k] = has(b, k) + 1; b.choice = null; b.lv++;
     if (k === 'bateria') { b.batMax *= 1.6; b.bat = b.batMax; b.dry = false; }
-    if (k === 'clarao') { b.hp = Math.min(b.hpMax, b.hp + b.hpMax * .5); boom(b, laneC(b.p, L), L, 620, potDmg(b), 60, 'clarao'); }
-    else boom(b, laneC(b.p, L), L - 20, 150, b.ref, 40, 'onda');   // todo poder abre espaço na frente do farol
+    if (k === 'clarao') { b.hp = Math.min(b.hpMax, b.hp + b.hpMax * .5); boom(b, pathC(b.p, L), L, 620, potDmg(b), 60, 'clarao'); }
+    else boom(b, pathC(b.p, L), L - 20, 150, b.ref, 40, 'onda');   // todo poder abre espaço na frente do farol
     if (k === 'enxame') for (let i = 0; i < 4; i++) born(b, 0);
     return true;
   }
@@ -232,7 +272,7 @@ const Core = (() => {
           const d = Math.sqrt(d2) || .01, f = (m - d) * Math.min(1, dt * 9) * (q.r / (o.r + q.r));
           o.x += (d2 ? dx / d : Math.random() - .5) * f; o.y += dy / d * f * .8; }
       }
-      const c = laneC(b.p, o.y), h = laneH(b.p, clamp(o.y, 0, L)) - o.r;
+      const c = pathC(b.p, o.y), h = pathH(b.p, clamp(o.y, 0, L)) - o.r;
       o.x = clamp(o.x, c - h, c + h); o.y = clamp(o.y, -34, L);
     }
   }
@@ -254,18 +294,21 @@ const Core = (() => {
     if (!b.bossOut && b.kills > b.total * .45) { b.bossOut = true; b.total++; b.sent++; spawn(b, 'eclipse', 0); b.ev.push({ k: 'boss' }); }
 
     // facho do farol, mirado com o dedo
-    b.beamR = 42 * (1 + .35 * has(b, 'largo'));
+    const lens = b.lens; b.beamR = LENSES[lens].r * (1 + .35 * has(b, 'largo')); b.spots = [];
     if (b.aim && !b.dry) {
       b.bat -= 22 * dt; if (b.bat <= 0) { b.bat = 0; b.dry = true; }
-      const d = st.beam * 1.5 * (1 + .4 * has(b, 'bateria')) * dt;
-      for (const e of b.E) if (!e.dead && (e.x - b.aim.x) ** 2 + (e.y - b.aim.y) ** 2 < (b.beamR + e.r) ** 2) { e.slow = .25; hurt(b, e, d); }
-      for (const j of b.J) if (Math.hypot(j.x - b.aim.x, j.y - b.aim.y) < b.beamR + 6) j.heat += dt * 4;
+      let d = st.beam * 1.5 * (1 + .4 * has(b, 'bateria')) * dt; const { x, y } = b.aim, burn = (e, k = 1) => { e.slow = .25; hurt(b, e, d * k); };
+      b.spots = lens === 'dupla' ? [{ x: x - 38, y }, { x: x + 38, y }] : [{ x, y }];
+      let on = true; if (lens === 'estrobo') { on = (b.pulse -= dt) <= 0; if (on) { b.pulse = .36; d = d / dt * .42; b.ev.push({ k: 'pulso', x, y, r: b.beamR }); } }
+      if (lens === 'arco') { const ox = pathC(b.p, L), a = Math.atan2(y - L - 20, x - ox), ca = Math.cos(a), sa = Math.sin(a); for (const e of b.E) { const dx = e.x - ox, dy = e.y - L - 20; if (!e.dead && Math.abs(dy * ca - dx * sa) < b.beamR * .7 + e.r) burn(e, 1.05); } }
+      else if (on) for (const q of b.spots) for (const e of b.E) if (!e.dead && (e.x - q.x) ** 2 + (e.y - q.y) ** 2 < (b.beamR + e.r) ** 2) { burn(e, { facho: 1, estrobo: 1, dupla: .85, lupa: 3.6 }[lens]); if (lens === 'estrobo' && e.r < 30) e.stun = Math.max(e.stun, .16); }
+      for (const j of b.J) for (const q of b.spots) if (Math.hypot(j.x - q.x, j.y - q.y) < Math.max(b.beamR, 34) + 6) { j.heat += dt * 4; break; }
     } else { b.bat = Math.min(b.batMax, b.bat + 24 * dt); if (b.dry && b.bat > b.batMax * .3) b.dry = false; }
 
     // potes de vagalumes: o facho esquenta e eles estouram, um puxando o outro
     if ((b.jarT -= dt) <= 0 && b.J.length < 6) {
       b.jarT = rnd(4.5, 7) / (1 + has(b, 'potes')) / (b.tw === 'potes' ? 2.6 : 1);
-      const y = rnd(70, 215), h = laneH(b.p, y) - 26; b.J.push({ x: laneC(b.p, y) + rnd(-h, h), y, heat: 0, ph: rnd(0, 6), age: 0 });
+      const y = rnd(70, 215), h = pathH(b.p, y) - 16; b.J.push({ x: pathC(b.p, y) + rnd(-h, h), y, heat: 0, ph: rnd(0, 6), age: 0 });
     }
     for (const j of b.J) { j.age += dt; if (j.heat >= 1 && !j.dead) { j.dead = 1; boom(b, j.x, j.y, 74, potDmg(b), 26, 'pote'); for (const q of b.J) if (!q.dead && Math.hypot(q.x - j.x, q.y - j.y) < 120) q.heat = Math.max(q.heat, .8), q.lit = 1; } else if (j.lit) j.heat += dt * 1.6; }
     b.J = b.J.filter(j => !j.dead);
@@ -273,7 +316,7 @@ const Core = (() => {
     const foe = () => b.E[Math.random() * b.E.length | 0];
     const sky = has(b, 'estrelas') + (b.tw === 'estrelas' ? 1 : 0);
     if (sky && b.E.length && (b.starT -= dt) <= 0) { b.starT = 2.6 / sky; const e = foe(); b.Q.push({ x: e.x, y: e.y, r: 50, d: Math.max(b.ref * 2, 16 * hpK(b.n)), push: 14, t: .5, kind: 'estrela' }); b.ev.push({ k: 'cai', x: e.x, y: e.y }); }
-    if (has(b, 'canhao') && b.E.length && (b.gunT -= dt) <= 0) { b.gunT = 1.5 / has(b, 'canhao'); let t = b.E[0]; for (const e of b.E) if (e.y > t.y) t = e; b.S.push({ x: laneC(b.p, L), y: L, t, tx: t.x, ty: t.y, dmg: 0, boom: 1, sp: 460, r: 0, era: b.era }); }
+    if (has(b, 'canhao') && b.E.length && (b.gunT -= dt) <= 0) { b.gunT = 1.5 / has(b, 'canhao'); let t = b.E[0]; for (const e of b.E) if (e.y > t.y) t = e; b.S.push({ x: pathC(b.p, L), y: L, t, tx: t.x, ty: t.y, dmg: 0, boom: 1, sp: 460, r: 0, era: b.era }); }
     for (const q of b.Q.splice(0)) {
       if ((q.t -= dt) > 0) { b.Q.push(q); continue; }
       if (!q.zap) { boom(b, q.x, q.y, q.r, q.d, q.push, q.kind); continue; }
@@ -281,16 +324,24 @@ const Core = (() => {
       if (pts.length > 1) b.ev.push({ k: 'raio', pts });
     }
 
-    const fury = 1 + .3 * has(b, 'furia');
+    const disc = b.T.find(t => t.id === 'vitrola' && t.lv), fury = 1 + .3 * has(b, 'furia') + (disc ? .12 + .1 * disc.lv + .02 * disc.tm : 0);
     for (const t of b.T) {
       t.sw -= dt; if (!t.lv || (t.c -= dt * fury) > 0) continue;
-      const pow = b.em * b.st.brio * 1.45 ** (t.lv - 1), d = t.dmg * pow;
-      if (t.id === 'sino') { if (!b.E.some(e => Math.hypot(e.x - t.x, e.y - t.y) < t.range + 10 * t.lv)) continue; boom(b, t.x, t.y, t.range + 12 * t.lv, d, 16 + 4 * t.lv, 'sino'); }
+      const pow = b.em * b.st.brio * 1.45 ** (t.lv - 1) * 1.13 ** t.tm, d = t.dmg * pow;
+      if (t.id === 'vitrola') b.ev.push({ k: 'nota', x: t.x, y: t.y });
+      else if (t.id === 'sino') { if (!b.E.some(e => Math.hypot(e.x - t.x, e.y - t.y) < t.range + 10 * t.lv)) continue; boom(b, t.x, t.y, t.range + 12 * t.lv, d, 16 + 4 * t.lv, 'sino'); }
       else {
-        const e = t.id === 'fogos' ? foe() : nearest(t, b.E, t.range); if (!e || (t.id === 'fogos' && e.y < 0)) continue;
+        let e = t.id === 'fogos' || t.id === 'colmeia' ? foe() : nearest(t, b.E, t.range);
+        if (t.id === 'ancora') for (const q of b.E) if (q.y > 0 && Math.hypot(q.x - t.x, q.y - t.y) < t.range && q.hp > e?.hp) e = q;
+        if (!e || e.y < -4) continue;
         t.a = Math.atan2(e.y - t.y, e.x - t.x);
         if (t.id === 'cata') b.S.push({ x: t.x + rnd(-6, 6), y: t.y - 8, t: e, tx: e.x, ty: e.y, dmg: d, sp: 480, r: 0, era: b.era });
         else if (t.id === 'fogos') { b.Q.push({ x: e.x, y: e.y + 6, r: 36 + 4 * t.lv, d, push: 9, t: .55, kind: 'fogos' }); b.ev.push({ k: 'arco', x: t.x, y: t.y, tx: e.x, ty: e.y + 6 }); }
+        else if (t.id === 'picole') { const r = 40 + 5 * t.lv; for (const q of b.E) if (!q.dead && Math.hypot(q.x - e.x, q.y - e.y) < r + q.r) { q.stun = Math.max(q.stun, q.r > 30 ? .4 : 1 + .15 * t.lv); q.ice = q.stun; hurt(b, q, d); } b.ev.push({ k: 'gelo', x: e.x, y: e.y, r, fx: t.x, fy: t.y }); }
+        else if (t.id === 'ancora') { hurt(b, e, d); e.stun = Math.max(e.stun, e.r > 30 ? .2 : .7); boom(b, e.x, e.y, 24, d * .15, 8, 'tiro'); b.ev.push({ k: 'ancora', x: t.x, y: t.y, tx: e.x, ty: e.y }); }
+        else if (t.id === 'buzio') { const ca = Math.cos(t.a), sa = Math.sin(t.a), R = t.range + 10 * t.lv; for (const q of b.E) { const dx = q.x - t.x, dy = q.y - t.y, f = dx * ca + dy * sa; if (!q.dead && f > 0 && f < R && Math.abs(dy * ca - dx * sa) < 10 + f * .5) { q.x += ca * 40 / q.r; q.y -= 60 / q.r; q.stun = Math.max(q.stun, .2); hurt(b, q, d); } } b.ev.push({ k: 'buzio', x: t.x, y: t.y, a: t.a, r: R }); }
+        else if (t.id === 'colmeia') b.S.push({ bug: 1, x: t.x + rnd(-10, 10), y: t.y, t: e, tx: e.x, ty: e.y, dmg: d, sp: 165, r: 20, era: b.era, ph: rnd(0, 6) });
+        else if (t.id === 'espelho') { t.hot = t.last === e ? Math.min(3.2, t.hot + .12) : t.hot * .5; t.last = e; hurt(b, e, d * (1 + t.hot)); b.ev.push({ k: 'espelho', x: t.x, y: t.y, tx: e.x, ty: e.y, h: t.hot }); }
         else { const ca = Math.cos(t.a), sa = Math.sin(t.a); for (const q of b.E) { const dx = q.x - t.x, dy = q.y - t.y; if (!q.dead && dx * ca + dy * sa > 0 && Math.abs(dy * ca - dx * sa) < 7 + 2 * t.lv + q.r) hurt(b, q, d); } b.ev.push({ k: 'prisma', x: t.x, y: t.y, a: t.a, w: 7 + 2 * t.lv }); }
       }
       t.c = t.cd; t.sw = .18;
@@ -303,14 +354,14 @@ const Core = (() => {
       if (d < u.range) { if (u.c <= 0) { u.c = u.cd; u.sw = .22; strike(b, u, t); }
         if (u.role && u.y > L - 52 - 30 * Math.abs(u.off)) { u.y -= u.speed * .8 * dt; u.go = true; } }   // avança atirando até sair da frente do farol
       else {
-        const tx = t ? t.x : laneC(b.p, u.y) + u.off * laneH(b.p, u.y), ty = t ? t.y : u.y - 60;
+        const tx = t ? t.x : pathC(b.p, u.y) + u.off * pathH(b.p, u.y), ty = t ? t.y : u.y - 60;
         const l = Math.hypot(tx - u.x, ty - u.y) || 1;
         if (t || u.y > L * .42) { u.x += (tx - u.x) / l * u.speed * dt; u.y += (ty - u.y) / l * u.speed * dt; u.go = true; }
       }
     }
     for (const e of b.E) {
       if (e.dead) continue;
-      e.c -= dt; e.hit -= dt; e.sw -= dt; e.look -= dt; e.slow -= dt; e.go = false;
+      e.c -= dt; e.hit -= dt; e.sw -= dt; e.look -= dt; e.slow -= dt; e.ice -= dt; e.go = false;
       if ((e.stun -= dt) > 0) continue;
       const m = (e.slow > 0 ? .4 : 1) * (b.sent >= b.total && b.E.length < 40 ? 1.7 : 1);
       if (e.look <= 0 || e.tgt?.dead) { e.tgt = nearest(e, b.U, Math.max(e.range + 12, 40)); e.look = .3; }
@@ -323,12 +374,13 @@ const Core = (() => {
       else if (!t && e.y > L - 6 - e.range * .5) {
         if (e.c <= 0) { e.c = e.cd / m; e.sw = .22; b.hp -= e.dmg; b.ev.push({ k: 'farol' }); }
       } else {
-        const tx = t ? t.x : laneC(b.p, e.y) + e.off * laneH(b.p, clamp(e.y, 0, L)) * .85, ty = t ? t.y : e.y + 60;
+        const tx = t ? t.x : pathC(b.p, e.y) + e.off * pathH(b.p, clamp(e.y, 0, L)) * .85, ty = t ? t.y : e.y + 60;
         const l = Math.hypot(tx - e.x, ty - e.y) || 1;
         e.x += (tx - e.x) / l * e.speed * m * dt; e.y += (ty - e.y) / l * e.speed * m * dt; e.go = true;
       }
     }
     for (const s of b.S) {
+      if (s.bug && s.t.dead) s.t = nearest(s, b.E, 130) || s.t;
       if (!s.t.dead) { s.tx = s.t.x; s.ty = s.t.y; }
       const dx = s.tx - s.x, dy = s.ty - 6 - s.y, d = Math.hypot(dx, dy), m = s.sp * dt;
       if (d > m) { s.x += dx / d * m; s.y += dy / d * m; continue; }
@@ -348,14 +400,14 @@ const Core = (() => {
 
   // fecha a noite e devolve o que foi ganho
   function settle(s, b) {
-    const win = b.over !== 'perdeu';
-    const clean = win && b.hp > b.hpMax * .85, bonus = win ? b.coins * (clean ? .35 : .1) : 0;   // farol inteiro vale mais
-    const got = Math.round(b.coins + bonus);
-    s.coins += got;
-    if (win) { s.night++; s.best = Math.max(s.best, s.night); }
-    return { win, got, clean };
+    const win = b.over !== 'perdeu', first = win && b.n === s.night, life = b.hp / b.hpMax, stars = win ? life > .85 ? 3 : life > .45 ? 2 : 1 : 0;
+    let got = b.coins * (win ? [1, 1, 1.12, 1.3][stars] : 1) * (b.n < s.night ? .5 : 1), prize = null;   // repetir uma noite rende metade
+    const old = s.stars[b.n] || 0; if (stars > old) s.stars[b.n] = stars;
+    if (first) { prize = gift(b.n); if (prize.k === 'bau') got += full(b.n) * .6; s.night++; s.best = Math.max(s.best, s.night); fix(s); }
+    got = Math.round(got); s.coins += got;
+    return { win, got, stars, prize, more: Math.max(0, stars - old) };
   }
 
-  return { W, L, ROLE, ERAS, FOES, PLACES, TOWERS, TMAX, towerCost, build, progress, UPS, POWERS, TWISTS, twist, pick, place, laneC, laneH, novo, stat, upCost, unitCost, eraCost, buy, battle, deploy, step, settle, clamp, rnd };
+  return { W, L, ROLE, ERAS, FOES, PLACES, TOWERS, LENSES, TMAX, gift, owned, slots, equip, fix, starSum, tmCost, towerCost, build, progress, UPS, POWERS, TWISTS, twist, pick, place, laneC, laneH, pathC, pathH, novo, stat, upCost, unitCost, eraCost, buy, battle, deploy, step, settle, clamp, rnd };
 })();
 if (typeof module !== 'undefined') module.exports = Core;

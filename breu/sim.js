@@ -20,11 +20,15 @@ function play(s) {
   dur.push(b.t); (len[s.night] ||= []).push(b.t); return { b, maxE };
 }
 function shop(s) {
+  const ls = C.owned(s, 'lente'); s.lens = ls[Math.random() * ls.length | 0];
+  const rank = ['cata', 'fogos', 'prisma', 'ancora', 'buzio', 'espelho', 'colmeia', 'sino', 'vitrola', 'picole'].filter(id => C.owned(s, 'torre').includes(id)).sort(() => Math.random() - .5); s.kit = rank.slice(0, C.slots(s)); C.fix(s);
   for (;;) {
     if (!s.open[1] ? C.buy(s, 'unit', 1) : !s.open[2] && C.buy(s, 'unit', 2)) continue;
     if (s.open[2] && s.era < 4 && C.eraCost(s) < s.coins) { C.buy(s, 'era'); continue; }
     const k = Object.keys(C.UPS).sort((a, b) => C.upCost(s, a) - C.upCost(s, b))[0];
+    const tid = s.kit.slice().sort((a, b) => C.tmCost(s, a) - C.tmCost(s, b))[0];
     const goal = !s.open[1] ? C.unitCost(s, 1) : !s.open[2] ? C.unitCost(s, 2) : s.era < 4 ? C.eraCost(s) : 1e12;
+    if (C.tmCost(s, tid) < C.upCost(s, k) && C.tmCost(s, tid) < Math.max(goal * .25, 25)) { if (C.buy(s, 'torre', tid)) continue; }
     if (C.upCost(s, k) < Math.max(goal * .3, 25) || goal === 1e12) { if (C.buy(s, 'up', k)) continue; }
     break;
   }
