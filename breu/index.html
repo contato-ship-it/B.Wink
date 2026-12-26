@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Breu, a última luz</title>
-<meta name="claude:search" content="Jogo de defesa em faixa para celular, na vertical, em português. A pessoa invoca pequenas luzes vivas, mira o facho de um farol com o dedo e segura uma maré de criaturas de tinta até amanhecer. Entre as noites, compra melhorias e evolui por cinco eras da luz. Visual ilustrado de praia noturna. Outros nomes: tower defense, lane defense, idle battler, joguinho.">
+<meta name="claude:search" content="Jogo de defesa em faixa para celular, na vertical, em português. A pessoa invoca pequenas luzes vivas, mira o facho de um farol com o dedo, estoura potes de vagalumes e escolhe poderes no meio da noite para segurar uma maré de criaturas de tinta até amanhecer. Entre as noites, compra melhorias e evolui por cinco eras da luz. Visual ilustrado de praia noturna. Outros nomes: tower defense, lane defense, roguelite.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -39,6 +39,7 @@
   </section>
 
   <section id="fight" hidden>
+    <div id="xp" aria-label="Próximo poder"><i></i></div>
     <div class="bars">
       <div class="bar" id="hpB"><i></i><span>Farol</span></div>
       <div class="bar" id="batB"><i></i><span>Facho</span></div>
@@ -47,6 +48,8 @@
     <div id="cards"></div>
     <div class="bar" id="luzB"><i></i><span id="luzT"></span></div>
   </section>
+
+  <div id="draft" hidden><h2>Escolha um poder</h2><div id="opts"></div></div>
 
   <div id="veil" hidden><div id="box"><h2 id="boxT"></h2><p id="boxP"></p><div id="boxC"><canvas class="sp" width="44" height="44"></canvas><b id="boxN"></b></div><button id="go" class="big"></button><button id="quit" class="soft"></button></div></div>
 </div>

@@ -12,6 +12,8 @@ function play(s) {
       if (Math.random() < skill && b.bat > 25) { let best = 0;
         for (const e of b.E.slice(0, 40)) { const c = b.E.filter(q => Math.hypot(q.x - e.x, q.y - e.y) < 46).length * (e.y / 300 + .3); if (c > best) { best = c; b.aim = { x: e.x, y: e.y }; } } }
     }
+    if (b.choice) { C.pick(b, b.choice[Math.random() * b.choice.length | 0]); picks++; }
+    if (b.aim && b.J.length && Math.random() < skill * .05) { const j = b.J.find(j => b.E.some(e => Math.hypot(e.x - j.x, e.y - j.y) < 60)); if (j) { b.aim = { x: j.x, y: j.y }; think = .4; } }
     C.step(b, 1 / 30); b.ev.length = 0; maxE = Math.max(maxE, b.E.length);
   }
   return { b, maxE };
@@ -26,12 +28,14 @@ function shop(s) {
     break;
   }
 }
-const tries = {}; let peak = 0, how = {}, tot = [];
+let picks = 0; const gain = {}; const tries = {}; let peak = 0, how = {}, tot = [];
 for (let r = 0; r < runs; r++) {
   const s = C.novo(); let n = 0; const log = [];
   while (s.night <= 25 && n < 150) { const at = s.night; const { b, maxE } = play(s); n++; peak = Math.max(peak, maxE); how[b.over] = (how[b.over] || 0) + 1;
-    const res = C.settle(s, b); (tries[at] ||= []).push(res.win ? 1 : 0); log.push(`${at}${res.win ? '+' : '-'}e${s.era}`); shop(s); }
+    const res = C.settle(s, b); (gain[at] ||= []).push(res.got); (tries[at] ||= []).push(res.win ? 1 : 0); log.push(`${at}${res.win ? '+' : '-'}e${s.era}`); shop(s); }
   tot.push(n); if (!r) console.log(log.join(' '));
 }
 console.log('partidas até a noite 25:', tot.join(','), '| pico de inimigos', peak, how);
 console.log(Object.entries(tries).map(([n, a]) => `n${n}:${(a.length / runs).toFixed(1)}`).join(' '));
+const avg = a => (a.reduce((x, y) => x + y, 0) / a.length).toFixed(0);
+console.log('poderes por noite', (picks / tot.reduce((a, b) => a + b)).toFixed(1), '| fagulhas', [1, 3, 5, 10, 15].map(n => `n${n}:${gain[n] ? avg(gain[n]) : '-'}`).join(' '));

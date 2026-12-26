@@ -5,6 +5,9 @@ Jogo de defesa em faixa, vertical, feito para o iPhone. Você cuida de um farol,
 ## Como jogar
 - Toque nas cartas para chamar tropas. Elas custam luz, que se recupera sozinha.
 - Arraste o dedo na areia para mirar o facho: ele queima e desacelera as sombras.
+- Estoure potes de vagalumes com o facho: a explosão empurra a horda e puxa outros potes.
+- A barra verde enche com as sombras vencidas e libera 1 de 3 poderes, que valem só para aquela noite.
+- Cada noite tem um jeito: vagalumes, enguias, estrelas cadentes, neblina, lua cheia ou o Eclipse.
 - **Avançar / Segurar** decide se a tropa ataca a Fenda ou defende o farol.
 - Vence quem chega ao amanhecer ou sela a Fenda antes (bônus de 50%).
 - As fagulhas compram melhorias, tropas e a próxima era: Chama, Óleo, Faísca, Espetáculo, Céu.

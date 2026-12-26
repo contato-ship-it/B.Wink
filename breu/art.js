@@ -120,5 +120,32 @@ const Art = (() => {
   }
   function spark(c, x, y, r, col = '#ffe08a') { path(c, col, q => { for (let i = 0; i < 8; i++) { const a = i / 8 * T - T / 4, k = i % 2 ? r * .38 : r; q.lineTo(x + Math.cos(a) * k, y + Math.sin(a) * k); } }); }
 
-  return { U, E, sprite, glow, backdrop, lighthouse, rift, spark, el, line, path, flame, setScale: v => { scale = v; } };
+  // pote de vagalumes: treme e clareia conforme esquenta
+  function pote(c, t, heat) {
+    const k = heat > .05 ? Math.sin(t * 60) * 1.6 * heat : 0; c.save(); c.translate(k, 0); el(c, 0, 1, 13, 4, 'rgba(8,24,44,.28)');
+    rr(c, -11, -25, 22, 25, 8, heat > .5 ? '#fff6c8' : '#5fc7b8'); rr(c, -8.5, -22, 17, 20, 6, heat > .5 ? '#ffffff' : '#2b8583'); rr(c, -8, -31, 16, 7, 3, '#ef6a5b'); rr(c, -8, -27, 16, 3, 1.5, '#b93a4e');
+    for (let i = 0; i < 5; i++) { const a = t * (1.6 + i * .3) + i * 1.9; el(c, Math.cos(a) * 5.2, -12 + Math.sin(a * 1.3) * 6, 1.9, 1.9, '#ffe98a'); }
+    rr(c, -7, -20, 2.6, 10, 1.3, 'rgba(255,255,255,.55)'); c.restore();
+  }
+  // ícones dos poderes, num quadro de 64x64 centrado em (0,0)
+  const arc = (c, col, w, r, a, b) => { c.beginPath(); c.arc(0, 0, r, a, b); c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.stroke(); };
+  const bolt = (c, x, y, k, col) => path(c, col, q => { q.moveTo(x + 4 * k, y - 16 * k); q.lineTo(x - 9 * k, y + 3 * k); q.lineTo(x - 1 * k, y + 3 * k); q.lineTo(x - 5 * k, y + 17 * k); q.lineTo(x + 10 * k, y - 4 * k); q.lineTo(x + 2 * k, y - 4 * k); });
+  const at = (c, x, y, k, fn) => { c.save(); c.translate(x, y); c.scale(k, k); fn(c, .12); c.restore(); };
+  const beam = (c, a = '#ffe08a') => path(c, a, q => { q.moveTo(-4, 24); q.lineTo(-25, -20); q.lineTo(25, -20); q.lineTo(4, 24); });
+  const ICON = {
+    largo: c => { beam(c); el(c, 0, -19, 25, 9, '#fff6d2'); el(c, 0, 23, 7, 6, '#ef6a5b'); },
+    brasa: c => { beam(c, '#ff9d4f'); flame(c, -12, -4, 1.4); flame(c, 12, -4, 1.4); flame(c, 0, 4, 2); },
+    bateria: c => { rr(c, -20, -12, 38, 26, 6, '#2f7f7c'); rr(c, 18, -5, 6, 12, 2, '#2f7f7c'); rr(c, -16, -8, 9, 18, 3, '#ffe08a'); rr(c, -5, -8, 9, 18, 3, '#ffe08a'); rr(c, 6, -8, 9, 18, 3, '#ffe08a'); },
+    maisluz: c => { for (const y of [-14, 0, 14]) { c.beginPath(); c.moveTo(-25, y + 5); c.quadraticCurveTo(-13, y - 11, 0, y + 3); c.quadraticCurveTo(13, y + 15, 25, y); c.strokeStyle = y ? '#ffc14f' : '#fff3cf'; c.lineWidth = 6; c.lineCap = 'round'; c.stroke(); } },
+    enxame: c => { at(c, -14, 22, 1, U.fosforo); at(c, 14, 22, 1, U.fosforo); at(c, 0, 26, 1.2, U.fosforo); },
+    furia: c => { line(c, '#fff3cf', 4, [[-22, 20], [-8, 12], [-12, 0], [2, -4]]); spark(c, 10, -10, 20, '#ff8a4c'); spark(c, 10, -10, 11, '#ffe9a3'); },
+    faisca: c => { at(c, 0, 20, 1.1, E.pingo); bolt(c, -17, -5, 1, '#8ff0ff'); bolt(c, 18, -5, 1, '#8ff0ff'); },
+    canhao: c => { c.save(); c.rotate(-.6); rr(c, -12, -11, 36, 22, 9, '#5b54a6'); rr(c, 18, -13, 8, 26, 4, '#8f86c9'); c.restore(); el(c, -10, 12, 12, 12, '#c4465a'); el(c, -10, 12, 5, 5, '#ffd978'); el(c, 22, -21, 6, 6, '#ffe08a'); },
+    potes: c => { at(c, -12, 18, 1.05, q => pote(q, 1, 0)); at(c, 12, 24, 1.25, q => pote(q, 2, 0)); },
+    colosso: c => { at(c, -17, 27, .55, U.fosforo); at(c, 8, 27, 1.12, U.fosforo); },
+    estrelas: c => { for (const [x, y, k] of [[-12, 10, 12], [14, -2, 9], [2, 20, 7]]) { line(c, '#8f86c9', k * .5, [[x, y], [x + k * 1.6, y - k * 2]]); spark(c, x, y, k * 1.3, '#ffe08a'); } },
+    clarao: c => { arc(c, '#ffe08a', 5, 27, 3.4, 6); arc(c, '#ffc14f', 5, 18, 3.4, 6); at(c, 0, 26, .42, q => lighthouse(q, 0, false, 0)); },
+  };
+
+  return { U, E, ICON, pote, sprite, glow, backdrop, lighthouse, rift, spark, el, line, path, flame, setScale: v => { scale = v; } };
 })();
