@@ -1,0 +1,37 @@
+// Bot de balanceamento: node sim.js [partidas] [habilidade 0..1]
+const C = require('./core.js');
+const runs = +process.argv[2] || 5, skill = +(process.argv[3] ?? .7);
+function play(s) {
+  const b = C.battle(s); let think = 0, save = null, maxE = 0;
+  while (!b.over) {
+    if ((think -= 1 / 30) <= 0) {
+      think = 1.1 - skill;
+      if (save === null) { const r = Math.random(); save = b.open[2] && r < .35 ? 2 : b.open[1] && r < .7 ? 1 : 0; }
+      if (C.deploy(b, save)) save = null;
+      b.aim = null;
+      if (Math.random() < skill && b.bat > 25) { let best = 0;
+        for (const e of b.E.slice(0, 40)) { const c = b.E.filter(q => Math.hypot(q.x - e.x, q.y - e.y) < 46).length * (e.y / 300 + .3); if (c > best) { best = c; b.aim = { x: e.x, y: e.y }; } } }
+    }
+    C.step(b, 1 / 30); b.ev.length = 0; maxE = Math.max(maxE, b.E.length);
+  }
+  return { b, maxE };
+}
+function shop(s) {
+  for (;;) {
+    if (!s.open[1] ? C.buy(s, 'unit', 1) : !s.open[2] && C.buy(s, 'unit', 2)) continue;
+    if (s.open[2] && s.era < 4 && C.eraCost(s) < s.coins) { C.buy(s, 'era'); continue; }
+    const k = Object.keys(C.UPS).sort((a, b) => C.upCost(s, a) - C.upCost(s, b))[0];
+    const goal = !s.open[1] ? C.unitCost(s, 1) : !s.open[2] ? C.unitCost(s, 2) : s.era < 4 ? C.eraCost(s) : 1e12;
+    if (C.upCost(s, k) < Math.max(goal * .3, 25) || goal === 1e12) { if (C.buy(s, 'up', k)) continue; }
+    break;
+  }
+}
+const tries = {}; let peak = 0, how = {}, tot = [];
+for (let r = 0; r < runs; r++) {
+  const s = C.novo(); let n = 0; const log = [];
+  while (s.night <= 25 && n < 150) { const at = s.night; const { b, maxE } = play(s); n++; peak = Math.max(peak, maxE); how[b.over] = (how[b.over] || 0) + 1;
+    const res = C.settle(s, b); (tries[at] ||= []).push(res.win ? 1 : 0); log.push(`${at}${res.win ? '+' : '-'}e${s.era}`); shop(s); }
+  tot.push(n); if (!r) console.log(log.join(' '));
+}
+console.log('partidas até a noite 25:', tot.join(','), '| pico de inimigos', peak, how);
+console.log(Object.entries(tries).map(([n, a]) => `n${n}:${(a.length / runs).toFixed(1)}`).join(' '));

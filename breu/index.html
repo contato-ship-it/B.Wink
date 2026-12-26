@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Breu, a última luz</title>
+<meta name="claude:search" content="Jogo de defesa em faixa para celular, na vertical, em português. A pessoa invoca pequenas luzes vivas, mira o facho de um farol com o dedo e segura uma maré de criaturas de tinta até amanhecer. Entre as noites, compra melhorias e evolui por cinco eras da luz. Visual ilustrado de praia noturna. Outros nomes: tower defense, lane defense, idle battler, joguinho.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Breu">
+<meta name="theme-color" content="#0a2c3b">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="cv" aria-label="Campo de batalha: arraste para mirar o farol"></canvas>
+
+  <header id="top">
+    <div class="pill" id="coins"><canvas class="sp" width="44" height="44"></canvas><b id="coinN">0</b></div>
+    <div id="night" hidden><div id="sky"><i id="dawn"></i><i id="moon"></i></div><span id="nightT"></span></div>
+    <span class="gap"></span>
+    <button id="spd" class="rnd" hidden aria-label="Velocidade">1x</button>
+    <button id="snd" class="rnd" aria-label="Som"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M16.5 9.5l5 5m0-5l-5 5"/></svg></button>
+    <button id="pause" class="rnd" hidden aria-label="Pausar"><svg viewBox="0 0 24 24"><path class="on" d="M9 6v12M15 6v12"/></svg></button>
+  </header>
+
+  <div id="tip" role="status"></div>
+
+  <section id="home">
+    <div id="brand"><h1>Breu</h1><p id="where"></p></div>
+    <div id="ups"></div>
+    <div id="team"></div>
+    <button id="era"></button>
+    <button id="play" class="big"></button>
+  </section>
+
+  <section id="fight" hidden>
+    <div class="bars">
+      <div class="bar" id="hpB"><i></i><span>Farol</span></div>
+      <div class="bar" id="batB"><i></i><span>Facho</span></div>
+      <button id="hold" aria-pressed="false">Avançar</button>
+    </div>
+    <div id="cards"></div>
+    <div class="bar" id="luzB"><i></i><span id="luzT"></span></div>
+  </section>
+
+  <div id="veil" hidden><div id="box"><h2 id="boxT"></h2><p id="boxP"></p><div id="boxC"><canvas class="sp" width="44" height="44"></canvas><b id="boxN"></b></div><button id="go" class="big"></button><button id="quit" class="soft"></button></div></div>
+</div>
+<script src="core.js"></script>
+<script src="art.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
