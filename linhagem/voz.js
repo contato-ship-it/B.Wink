@@ -1,0 +1,61 @@
+// A IA de verdade, pedida ao Claude por quem joga. Tudo aqui é opcional: sem ela, o cérebro local responde.
+const Voz = (() => {
+  const M = Mundo, PADRAO = { mente: 'quick', conversa: 'default', cronica: 'complex' }, NIVEIS = [['quick', 'Leve'], ['default', 'Médio'], ['complex', 'Forte']];
+  let sample = null, estado = 'buscando', ate = 0, usos = 0, nivel = { ...PADRAO }, avisa = () => {};
+  try { Object.assign(nivel, JSON.parse(localStorage.getItem('linhagem-niveis')) || {}); } catch {}
+  const pronta = (window.claude?.use ? window.claude.use('sample') : Promise.resolve(null)).then(s => { sample = s; estado = s ? 'ok' : 'sem'; avisa(); }, () => { estado = 'sem'; avisa(); });
+  const pode = () => !!sample && estado === 'ok' && Date.now() > ate;
+  async function pedir(tarefa, texto, signal) {
+    if (!pode()) throw { code: 'fora' }; usos++; avisa();
+    try { return await sample.json(texto, { modelTier: nivel[tarefa], cache: false, signal }); }
+    catch (e) { if (e?.code === 'not_granted') estado = 'negado'; else if (e?.code === 'rate_limited') ate = Date.now() + 6e5; avisa(); throw e; }
+  }
+  const lista = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' e ' + a.at(-1) : a[0] || '';
+  function jeito(p) { return Object.entries(M.TRACOS).map(([k, t]) => [Math.abs(p.tr[k]), p.tr[k] > 0 ? M.g(p, t[1], t[2]) : M.g(p, t[3], t[4])]).sort((a, b) => b[0] - a[0]).filter((x, i) => i < 1 || x[0] > .3).slice(0, 3).map(x => x[1]); }
+  const crencas = p => Object.entries(M.EIXOS).filter(([k]) => Math.abs(p.op[k]) > .25).sort((a, b) => Math.abs(p.op[b[0]]) - Math.abs(p.op[a[0]])).map(([k, n]) => n[p.op[k] > 0 ? 0 : 1].toLowerCase());
+  const lacos = (W, p) => Object.entries(p.rel).map(([i, v]) => [M.por(W, +i), v]).filter(x => x[0]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
+  function ficha(W, p, curta) {
+    const i = M.idade(W, p), par = M.por(W, p.par), f = p.fil.map(x => M.por(W, x)?.n).filter(Boolean), l = [`${M.nomeC(W, p)}, ${i} anos${p.of ? `, ${M.g(p, ...M.OFICIOS[p.of])}` : ''}${p.id === W.lider ? ', lidera o povo' : ''}.`, `Jeito: ${lista(jeito(p))}. Valores: ${lista(crencas(p)) || 'ainda em formação'}.`, `Humor ${p.hu > .7 ? 'bom' : p.hu > .45 ? 'regular' : 'ruim'}${p.fome > .6 ? ', com fome' : ''}${p.sick ? ', doente' : ''}${p.dor > .3 ? `, de luto por ${p.saud || 'alguém'}` : ''}. Agora: ${M.ACOES[p.act].toLowerCase()}.${p.so && i > 15 ? ` Sonho: ${M.SONHOS[p.so]}.` : ''}`];
+    if (par) l.push(`Vive com ${par.n}.`); if (f.length) l.push(`Tem ${f.length > 1 ? 'os filhos' : 'uma criança,'} ${lista(f)}.`);
+    const r = lacos(W, p).slice(0, curta ? 2 : 5).map(([q, v]) => `${q.n} (${v > 60 ? 'ama' : v > 20 ? 'gosta' : v > -20 ? 'conhece' : 'não suporta'})`); if (r.length) l.push(`Pessoas: ${r.join(', ')}.`); const m = p.mem.slice(curta ? -2 : -8).map(x => `ano ${x.a}: ${x.t}`); if (m.length) l.push(`Memórias: ${m.join('; ')}.`); return l.join(' ');
+  }
+  const cena = W => `Lugar: ${W.nome}, ano ${M.ano(W)}, era ${M.ERAS[W.era].de}, ${W.gente.length} moradores. Comida ${W.com > W.gente.length ? 'sobrando' : W.com > W.gente.length * .4 ? 'suficiente' : 'faltando'}. Lidera: ${M.por(W, W.lider)?.n || 'ninguém'}. Fatos recentes: ${W.log.filter(l => l.big || !['nasc', 'morte'].includes(l.k)).slice(-5).map(l => l.t).join(' ')}`;
+  const AC = ['comer', 'dormir', 'trabalhar', 'conversar', 'rezar', 'passear', 'aprender', 'ensinar'], SO = Object.keys(M.SONHOS), num = (v, a, b) => M.clamp(+v || 0, a, b), txt = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
+
+  // um pedido só decide por cinco pessoas: sai barato
+  async function mentes(W, gs, signal) {
+    const r = await pedir('mente', `Jogo de simulação. Decida por cada morador o que fazer agora, de acordo com quem ele é.\n${cena(W)}\n\nMoradores:\n${gs.map(p => '- ' + ficha(W, p, 1)).join('\n')}\n\nResponda só JSON: {"mentes":[{"nome":"primeiro nome","acao":"uma de: ${AC.join(', ')}","pensamento":"até 9 palavras, primeira pessoa, português do Brasil","sonho":"uma de: ${SO.join(', ')}, ou null para manter"}]}`, signal);
+    const out = []; for (const m of Array.isArray(r?.mentes) ? r.mentes : []) { const p = gs.find(q => q.n.toLowerCase() === txt(m.nome, 30).toLowerCase().split(' ')[0]); if (!p || !M.por(W, p.id)) continue; if (AC.includes(m.acao)) M.marcar(W, p, { acao: m.acao, sonho: M.idade(W, p) > 15 && Math.random() < .25 ? m.sonho : null }); if (m.pensamento) out.push([p, txt(m.pensamento, 80)]); } return out;
+  }
+  async function conselho(W, signal) {
+    const D = W.dil, d = M.dilema(W), gs = D.cons.map(i => M.por(W, i)).filter(Boolean), sopro = Object.entries(D.puxa).filter(x => x[1]).map(x => d.o[x[0]][0]);
+    const r = await pedir('mente', `Jogo de simulação. O conselho da vila debate. Cada pessoa escolhe uma opção pelo próprio jeito, valores e memórias; elas podem discordar.\n${cena(W)}\nQuestão: ${d.t}. ${D.x}\nOpções: ${d.o.map((o, i) => `${i} = ${o[0]}`).join('; ')}.${sopro.length ? ` Uma voz misteriosa sussurrou a favor de: ${sopro.join(', ')}.` : ''}\n\nPessoas:\n${gs.map(p => '- ' + ficha(W, p, 1)).join('\n')}\n\nResponda só JSON: {"falas":[{"nome":"primeiro nome","opcao":0,"fala":"argumento em até 16 palavras, português do Brasil"}]}`, signal);
+    if (W.dil !== D) return; D.ia = {}; D.falas = {}; for (const f of Array.isArray(r?.falas) ? r.falas : []) { const p = gs.find(q => q.n.toLowerCase() === txt(f.nome, 30).toLowerCase().split(' ')[0]); if (p && d.o[f.opcao]) { D.ia[p.id] = +f.opcao; D.falas[p.id] = txt(f.fala, 160); } } M.votar(W);
+  }
+  async function conversar(W, p, hist, signal) {
+    const i = M.idade(W, p), r = await pedir('conversa', `Você interpreta uma pessoa de um jogo de civilização para toda a família. Fale como ela, em português do Brasil, de 1 a 3 frases curtas, com opinião própria. Ela só conhece o que existe na era dela e só sabe o que está na ficha; se não souber, diz que não sabe. Uma voz invisível fala com ela: ela pode acreditar, estranhar, discordar ou recusar, conforme o jeito dela.${i < 14 ? ' É uma criança: fale como criança.' : ''}\n\nFicha: ${ficha(W, p)}\nMundo: ${cena(W)}\n\nConversa:\n${hist.slice(-8).map(h => `${h.eu ? 'Voz' : p.n}: ${h.t}`).join('\n')}\n\nDepois de responder, diga o que a conversa mudou nela. Use null quando nada mudou; mude algo só se ela se convenceu.\nResponda só JSON: {"fala":"","humor":-1 a 1,"lembranca":"o que ela vai lembrar, primeira pessoa, até 10 palavras, ou null","sonho":"${SO.join('|')} ou null","oficio":"${Object.keys(M.OFICIOS).join('|')} ou null","eixo":"mud (+inovação, -tradição)|uni (+partilha, -mérito)|paz (+paz, -força)|fe (+fé, -razão) ou null","rumo":-1 a 1,"pessoa":"nome de outro morador ou null","afeto":-1 a 1,"acao":"${AC.join('|')} ou null"}`, signal);
+    const fala = txt(r?.fala, 420); if (!fala) throw { code: 'vazio' }; if (!M.por(W, p.id)) return { fala, mud: [] };
+    return { fala, mud: M.marcar(W, p, { lembranca: r.lembranca && r.lembranca !== 'null' ? txt(r.lembranca, 90) : null, peso: 2 * Math.sign(num(r.humor, -1, 1) || 1), humor: r.humor, sonho: r.sonho, oficio: r.oficio, eixo: txt(r.eixo, 3).trim(), rumo: r.rumo, pessoa: r.pessoa, afeto: r.afeto, acao: r.acao }) };
+  }
+  async function cronica(W, e, signal) {
+    const l = W.log.filter(x => x.e === e), g = l.filter(x => x.big), o = l.filter(x => !x.big && !['nasc', 'morte'].includes(x.k)).slice(-12), fatos = [...g, ...o].sort((a, b) => a.a - b.a).slice(-32);
+    const r = await pedir('cronica', `Você é a pessoa que guarda a memória de ${W.nome}. Escreva a crônica da era ${M.ERAS[e].de} usando só os fatos abaixo, sem inventar nomes nem acontecimentos. Português do Brasil, de 70 a 110 palavras, voz de quem conta à beira do fogo, concreta, com nomes e um detalhe humano. Ligue causas e consequências. Nada de frases feitas.\n\nFatos:\n${fatos.map(x => `ano ${x.a}: ${x.t}`).join('\n')}\n\nResponda só JSON: {"titulo":"até 6 palavras","texto":""}`, signal);
+    const texto = txt(r?.texto, 1100); if (!texto) throw { code: 'vazio' }; (W.cron ||= {})[e] = { titulo: txt(r.titulo, 70), texto, a: M.ano(W) }; return W.cron[e];
+  }
+
+  // ---------- respostas sem IA ----------
+  const TEMAS = [['Como você está?', 'estar'], ['Fale da sua família', 'familia'], ['Do que você se lembra?', 'memoria'], ['O que acha de quem lidera?', 'lider'], ['Vá atrás do seu sonho', 'sonho'], ['Você devia estudar', 'saber'], ['O campo precisa de você', 'campo'], ['Cuide de quem sofre', 'cura']];
+  function local(W, p, k) {
+    const i = M.idade(W, p), g = (m, f) => M.g(p, m, f), vivo = x => M.por(W, x), pick = a => a[Math.random() * a.length | 0];
+    if (k === 'estar') return { fala: p.sick ? 'Com febre. Fala baixo, por favor.' : p.dor > .3 ? `Sinto falta de ${p.saud || 'alguém'}. O resto do dia eu levo.` : p.fome > .7 ? 'Com fome. O celeiro anda vazio.' : p.hu > .75 ? pick(['Bem, de um jeito que dá até medo de falar.', `Bem. Hoje quero ${M.ACOES[p.act].toLowerCase()} e mais nada.`]) : p.hu > .45 ? 'Vou levando. Tem dia que pesa.' : `${g('Cansado', 'Cansada')}. Ninguém pergunta, você perguntou.`, mud: [] };
+    if (k === 'familia') { const par = vivo(p.par), f = p.fil.map(vivo).filter(Boolean), ma = vivo(p.ma) || vivo(p.pa); return { fala: [par && `Divido a vida com ${par.n}.`, f.length && `${lista(f.map(x => x.n))} ${f.length > 1 ? 'são meu orgulho' : 'é meu orgulho'}.`, ma && `${ma.n} me ensinou quase tudo.`].filter(Boolean).join(' ') || `Dos ${M.fam(W, p).n}, hoje sou eu por mim.`, mud: [] }; }
+    if (k === 'memoria') { const m = [...p.mem].sort((a, b) => Math.abs(b.w) - Math.abs(a.w))[0]; return { fala: m ? `Do ano ${m.a}. ${m.t}. ${m.w > 0 ? 'Guardo isso comigo.' : 'Ainda dói.'}` : 'De pouca coisa. Ainda estou começando.', mud: [] }; }
+    if (k === 'lider') { const l = vivo(W.lider), v = l && M.rel(p, l); return { fala: !l ? 'Ninguém lidera. Dá para sentir.' : l === p ? 'Sou eu. Pergunta aos outros, que eles falam a verdade.' : v > 40 ? `${l.n}? Confio de olhos fechados.` : v > -10 ? `${l.n} faz o que dá.` : `${l.n} não me escuta. E eu parei de falar.`, mud: [] }; }
+    const crê = Math.random() < .5 + p.op.fe * .3 + p.hu * .15; if (i < 14) return { fala: 'Depois. Agora eu estou brincando.', mud: [] }; if (!crê) { M.lembrar(W, p, 'Ouvi uma voz e não obedeci', .5); return { fala: pick([`Não sei quem fala. E ${g('sou teimoso', 'sou teimosa')}.`, 'Ouvi. Mas quem vive a minha vida sou eu.']), mud: [] }; }
+    const r = k === 'sonho' ? { lembranca: 'Uma voz me mandou seguir meu sonho', oficio: { descobrir: 'saber', obra: 'obra' }[p.so], humor: .8 } : { lembranca: `Uma voz me chamou para ${{ saber: 'estudar', campo: 'o campo', cura: 'cuidar dos outros' }[k]}`, oficio: k, humor: .3 }, mud = M.marcar(W, p, r);
+    return { fala: k === 'sonho' ? `${M.SONHOS[p.so][0].toUpperCase() + M.SONHOS[p.so].slice(1)}. Faz tempo que eu não dizia isso em voz alta.` : mud.length ? 'Também andei pensando nisso. Começo amanhã.' : 'É o que eu já faço. Mas obrigado por notar.'.replace('obrigado', g('obrigado', 'obrigada')), mud };
+  }
+  const BALAO = { comer: ['Cheiro bom', 'Só mais um pedaço'], trabalhar: { campo: ['Essa terra é boa', 'Vai render'], obra: ['Mais uma fileira', 'Segura aí!'], saber: ['E se for ao contrário?', 'Quase entendi'], cura: ['Respira fundo', 'Vai passar'], fe: ['Escutem o vento', 'Há um sentido nisso'] }, passear: ['Que dia', 'O mar está calmo'], brincar: ['Te peguei!', 'De novo!'], rezar: ['Dá um sinal', 'Preciso pensar'], festa: ['Mais uma música!', 'Dança comigo?'], aprender: ['Por que o céu muda?', 'Já sei!'], ensinar: ['No meu tempo era assim', 'Preste atenção'] };
+  function pensa(p) { if (p.dor > .45) return `Saudade de ${p.saud || 'quem partiu'}`; if (p.sick) return 'Que frio'; if (p.fome > .85) return 'Que fome'; const b = BALAO[p.act], l = p.act === 'trabalhar' ? b[p.of] : b; return l ? l[Math.random() * l.length | 0] : null; }
+  return { pronta, pode, NIVEIS, TEMAS, jeito, crencas, lacos, mentes, conselho, conversar, cronica, local, pensa, lista, get estado() { return estado === 'ok' && Date.now() < ate ? 'limite' : estado; }, get usos() { return usos; }, get nivel() { return nivel; }, define(k, v) { nivel[k] = v; try { localStorage.setItem('linhagem-niveis', JSON.stringify(nivel)); } catch {} }, set avisa(f) { avisa = f; } };
+})();

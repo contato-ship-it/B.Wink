@@ -1,0 +1,8 @@
+// Simula povos inteiros: node teste.js [povos] [anos]
+const M = require('./mundo.js'), n = +process.argv[2] || 3, A = +process.argv[3] || 420;
+for (let r = 0; r < n; r++) { const W = M.novo(), t0 = Date.now(), eras = []; let e = 0, minP = 99, maxP = 0, nasc = 0, mort = 0, seg = 0;
+  while (M.ano(W) < A) { M.passo(W, .25); for (const v of W.ev) { if (v.k === 'nasc') nasc++; if (v.k === 'morte') mort++; if (v.k === 'fim') eras.push('foguete ' + M.ano(W)); } W.ev = []; if (W.era > e) { e = W.era; eras.push(`${M.ERAS[e].nome} ${M.ano(W)}`); } minP = Math.min(minP, W.gente.length); maxP = Math.max(maxP, W.gente.length); if (W.gente.some(p => isNaN(p.x + p.hu + p.hp + W.com))) throw Error('NaN'); }
+  const of = {}; for (const p of W.gente) of[p.of] = (of[p.of] || 0) + 1; const pr = {}; for (const b of W.predios) pr[b.k] = (pr[b.k] || 0) + 1;
+  console.log(`\npovo ${r + 1}: ${eras.join(' | ')}`); console.log(`gente ${W.gente.length} (min ${minP}, max ${maxP}) nasc ${nasc} mortes ${mort} famílias ${new Set(W.gente.map(p => p.f)).size} comida ${W.com.toFixed(0)} material ${W.mat.toFixed(0)} humor ${W.hu.toFixed(2)} sopro ${W.sopro.toFixed(0)}`, of, pr, 'leis', JSON.stringify(W.leis), 'cultura', Object.entries(M.cultura(W)).map(([k, v]) => k + v.toFixed(2)).join(' '), `${Date.now() - t0} ms, save ${(JSON.stringify(M.guardar(W)).length / 1024).toFixed(0)} KB`);
+  if (!r) { console.log(W.log.filter(l => l.big).slice(0, 14).map(l => l.a + ' ' + l.t).join('\n')); const p = W.gente.find(p => p.mem.length > 4) || W.gente[0]; console.log(p.n, M.idade(W, p), p.of, p.so, p.mem, p.por, p.rel); }
+  const O = M.abrir(M.guardar(W)); M.avancar(O, 5); }

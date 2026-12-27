@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Linhagem, um povo vivo</title>
+<meta name="claude:search" content="Jogo de simulação de civilização para celular, em português. Cinco famílias chegam a uma ilha; cada morador tem personalidade, memórias, amores, ofício e sonho próprios e decide sozinho o que fazer. O povo casa, tem filhos, vota leis, ergue prédios e atravessa sete eras, da fogueira ao foguete. Quem joga observa, conversa com os moradores, sopra no conselho e intervém com chuva, cura, raio ou inspiração. Outros nomes: god game, colônia, NPCs com IA, árvore genealógica.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Linhagem">
+<meta name="theme-color" content="#1c7c8c">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div id="tela">
+  <canvas id="cv" aria-label="A ilha vista de cima. Arraste para mover, use dois dedos para aproximar e toque em alguém para conhecer"></canvas>
+  <header id="topo">
+    <button id="placa"><b id="vila"></b><span id="era"></span><i id="prog" aria-hidden="true"><s></s><s></s><s></s></i></button>
+    <div id="ctl"><button id="pausa" aria-label="Pausar"></button><button id="vel" aria-label="Velocidade do tempo">1x</button><button id="mais" aria-label="Ajustes"></button></div>
+    <div id="nums"><span id="nGente"></span><span id="nCom"></span><span id="nMat"></span><span id="nHu"></span></div>
+  </header>
+  <div id="faixa" role="status" hidden><b></b><span></span></div>
+  <div id="mira" role="status" hidden><span></span><button>Cancelar</button></div>
+  <div id="baixo">
+    <button id="seguindo" hidden></button>
+    <div id="avisos" role="log" aria-live="polite"></div>
+    <button id="cons" hidden></button>
+    <nav id="doca">
+      <button data-f="povo"></button><button data-f="historia"></button><button data-f="poderes"></button><button data-f="mentes"></button>
+    </nav>
+  </div>
+  <section id="folha" hidden aria-modal="false" role="dialog"><header><div id="fT"></div><button id="fX" aria-label="Fechar"></button></header><div id="fC"></div><div id="fR"></div></section>
+</div>
+<script src="mundo.js"></script>
+<script src="arte.js"></script>
+<script src="voz.js"></script>
+<script src="jogo.js"></script>
+</body>
+</html>
