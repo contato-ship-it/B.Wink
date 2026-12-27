@@ -79,14 +79,14 @@ const Mente = (() => {
   }
   // opções em ordem de confiança: causa encontrada, o que já deu certo antes e o jeito de quem lidera
   function opcoes(W, k) {
-    const L = por(W, W.lider) || W.gente[0], li = mente(W).licoes[k] || {}, ult = mente(W).hist.filter(h => h.k === k).slice(-2); return Object.entries(PLANOS[k]).map(([e, p]) => { const [n, s] = li[e] || [0, 0], c = clamp(p.c(W)), rep = ult.at(-1)?.e === e ? ult.at(-1).ok ? .3 : 1 : 0; return { e, n: p.n, c, vezes: n, certo: n ? s / n : 0, s: c * 1.1 + (n ? s / n * .7 : .28) - rep * .9 - (n > 3 && s / n < .1 ? .35 : 0) + (L ? L.tr.cur * (n ? 0 : .12) : 0), pq: p.pq(W) }; }).sort((a, b) => b.s - a.s);
+    const L = por(W, W.lider) || W.gente[0], li = mente(W).licoes[k] || {}, ult = mente(W).hist.filter(h => h.k === k).slice(-2); return Object.entries(PLANOS[k]).map(([e, p]) => { const [n, s] = li[e] || [0, 0], c = clamp(p.c(W)), rep = ult.at(-1)?.e === e ? ult.at(-1).ok ? .4 : 1 : ult.length > 1 && ult[0].e === e ? .25 : 0; return { e, n: p.n, c, vezes: n, certo: n ? s / n : 0, s: c * 1.1 + (n ? s / n * .7 : .28) - rep * .9 - (n > 3 && s / n < .1 ? .35 : 0) + (L ? L.tr.cur * (n ? 0 : .12) : 0), pq: p.pq(W) }; }).sort((a, b) => b.s - a.s);
   }
   function abrir(W, k, e, x = {}) {
     const m = mente(W), P = PLANOS[k]?.[e], L = por(W, x.por) || por(W, W.lider) || W.gente[0]; if (!P || !L || P.ini(W, L) === false) return false; const v = PROB[k].num(W); m.med[k] = v;
     m.plano = { k, e, a: ano(W), ate: ano(W) + P.a, v0: v, d0: PROB[k].dor(v), pq: x.pq || P.pq(W), por: L.id, nome: L.n, voz: x.voz ? 1 : 0, ia: x.ia ? 1 : 0, serie: [+v.toFixed(3)] }; mods(W); if (k !== 'sonho' || !m.hist.length) dizer(W, `${L.n} reuniu o povo: ${m.plano.pq}. O plano é ${P.n[0].toLowerCase() + P.n.slice(1)}.`, [L.id], 'plano', m.plano.voz); W.ev.push({ k: 'plano', id: L.id }); return true;
   }
   function pensar(W, x) { // escolhe o problema e testa as saídas até achar uma possível
-    if (W.gente.length < 2) return false; for (const q of preocupa(W).slice(0, 4)) for (const o of opcoes(W, q.k)) if (abrir(W, q.k, o.e, { voz: pedidoVivo(W)?.k === q.k, ...x })) return true; return false;
+    if (W.gente.length < 2) return false; for (const q of preocupa(W).slice(0, 4)) for (const o of opcoes(W, q.k).map(o => ({ ...o, s: o.s + R() * .34 + (o.vezes || o.c < .15 ? 0 : .14) })).sort((a, b) => b.s - a.s)) if (abrir(W, q.k, o.e, { voz: pedidoVivo(W)?.k === q.k, ...x })) return true; return false;
   }
   function fechar(W, cedo) {
     const m = mente(W), p = m.plano; if (!p) return; m.plano = null; const P = PLANOS[p.k][p.e], L = por(W, p.por) || por(W, W.lider) || W.gente[0], fica = !cedo && P.fim && L ? P.fim(W, L) : '', v = PROB[p.k].num(W), md = p.serie.slice(-2).concat(v), vf = md.reduce((a, b) => a + b, 0) / md.length, d = PROB[p.k].dor(vf), ok = p.k === 'sonho' ? v > p.v0 : p.d0 - d > .1 || d < .12;
@@ -128,6 +128,6 @@ const Mente = (() => {
   }
   const genes = W => W.idade?.k ? IDADES[W.idade.k][3] : null;
   M.ganchos.ano = anual; M.ganchos.genes = genes;
-  return { PROB, PLANOS, IDADES, mente, dores, preocupa, opcoes, pensar, abrir, fechar, pedir, pedirPoder, pedidoVivo, ouve, mods, custoAlem, alem, tec };
+  return { PROB, PLANOS, IDADES, mente, dores, preocupa, opcoes, _h: { maos, terra, aprende, paga, adultos, conta, parte, apertado, secas }, pensar, abrir, fechar, pedir, pedirPoder, pedidoVivo, ouve, mods, custoAlem, alem, tec };
 })();
 if (typeof module !== 'undefined') module.exports = Mente;

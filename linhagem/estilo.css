@@ -69,3 +69,5 @@ b.boa{color:var(--folha)}b.ruim{color:var(--coral)}.vont div.este b{color:var(--
 
 #arq{width:44px;height:44px;border-radius:50%;background:#0d3640;color:#fff;display:grid;place-items:center;box-shadow:0 3px 0 rgba(12,50,60,.28)}#topo{justify-content:flex-start}#ctl{margin-left:auto}#viz{max-width:calc(100% - 52px)}.mapa.toca{cursor:pointer}
 .pod+.pod{margin-top:8px}.moral+.pod{margin-top:12px}p+.moral{margin-top:12px}
+.eti.menos{background:#f7e0d8}.lin.inv{grid-template-columns:72px 1fr;align-items:center;gap:12px}.lin.inv>span:last-child{display:grid;gap:3px}.lin.inv canvas.am{width:72px;height:72px;border-radius:14px}.lin.inv .ic{width:72px;height:72px;border-radius:14px;display:grid;place-items:center;background:#1c7c8c;color:#fff}.lin.inv .ic svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.lin.inv .ef{font-weight:700}.lin.inv.velha{opacity:.72}
+.mapa.ceu{aspect-ratio:720/460;border-radius:18px;background:linear-gradient(#cfe9ea,#a9d08a)}p.forte{font-size:18px;font-weight:700;line-height:1.35;margin-top:12px}.pod+.lin{margin-top:8px}section>.fala+.lin,section>p+.lin{margin-top:8px}
