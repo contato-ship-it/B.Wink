@@ -36,7 +36,7 @@ const Mundo = (() => {
   const CACA = { coelho: 'guisado de coelho', javali: 'javali na brasa', capivara: 'capivara assada', veado: 'veado no espeto', tatu: 0, raposa: 0, quati: 0, macaco: 0, onca: 0 };
   const MESA = { grao: ['Da lavoura', ['pão quente', 'milho assado', 'mingau', 'sopa de raízes', 'feijão']], carne: ['Carne da criação', []], caca: ['Caça', []], peixe: ['Peixe', ['peixe na folha', 'peixe assado', 'caldo de peixe', 'moqueca']], ovo: ['Ovos', ['ovos mexidos', 'omelete de ervas']], leite: ['Leite e queijo', ['queijo fresco', 'coalhada com mel', 'leite quente']], mel: ['Mel', ['bolo de mel', 'favo inteiro']] };
   const ASSADO = { galinha: 'ensopado de galinha', pato: 'pato assado', cabra: 'cabrito na brasa', ovelha: 'cordeiro com ervas', porco: 'porco no rolete', lhama: 'carne de lhama seca', vaca: 'carne assada' };
-  const PODERES = { erguer: { nome: 'Erguer a terra', custo: 20, txt: 'Um pedaço de mar ou de rio vira chão, onde você tocar', alvo: 'lugar' }, abrir: { nome: 'Abrir a água', custo: 15, txt: 'Um pedaço de chão livre vira enseada ou lago', alvo: 'lugar' }, chuva: { nome: 'Chuva', custo: 15, txt: 'Fartura nas lavouras por três anos' }, cura: { nome: 'Cura', custo: 20, txt: 'Afasta a doença de todos' }, inspirar: { nome: 'Inspirar', custo: 20, alvo: 'pessoa', txt: 'Toque em alguém para dar uma ideia' }, festa: { nome: 'Festa', custo: 15, txt: 'Todos se reúnem na praça' }, viajantes: { nome: 'Viajantes', custo: 30, txt: 'Uma família nova chega pelo mar' }, raio: { nome: 'Raio', custo: 20, alvo: 'lugar', txt: 'Toque num lugar. Assusta, queima e vira lenda' } };
+  const PODERES = { sinal: { nome: 'Sinal no céu', custo: 15, txt: 'O povo inteiro vê ao mesmo tempo. A fé cresce e cria raiz' }, erguer: { nome: 'Erguer a terra', custo: 20, txt: 'Um pedaço de mar ou de rio vira chão, onde você tocar', alvo: 'lugar' }, abrir: { nome: 'Abrir a água', custo: 15, txt: 'Um pedaço de chão livre vira enseada ou lago', alvo: 'lugar' }, chuva: { nome: 'Chuva', custo: 15, txt: 'Fartura nas lavouras por três anos' }, cura: { nome: 'Cura', custo: 20, txt: 'Afasta a doença de todos' }, inspirar: { nome: 'Inspirar', custo: 20, alvo: 'pessoa', txt: 'Toque em alguém para dar uma ideia' }, festa: { nome: 'Festa', custo: 15, txt: 'Todos se reúnem na praça' }, viajantes: { nome: 'Viajantes', custo: 30, txt: 'Uma família nova chega pelo mar' }, raio: { nome: 'Raio', custo: 20, alvo: 'lugar', txt: 'Toque num lugar. Assusta, queima e vira lenda' } };
 
   // ---------- mapa ----------
   const anda = t => t === 1 || t === 2 || t === 6 || t === 8 || t === 9;
@@ -94,8 +94,8 @@ const Mundo = (() => {
     W.gente.push(p); W.idx.set(p.id, p); W.arv[p.id] = { n: p.n, s, f: p.f, b: p.b, d: null, ma: p.ma, pa: p.pa, par: 0, pele: p.pele, cab: p.cab, est: p.est };
     return p;
   }
-  const lembrar = (W, p, t, w = 1) => { if (p.mem.slice(-3).some(m => m.t === t)) return; p.mem.push({ a: ano(W), t, w }); if (p.mem.length > 12) { let i = 0, b = 1e9; p.mem.forEach((m, j) => { const v = Math.abs(m.w) * 4 - (ano(W) - m.a) * .08; if (v < b) { b = v; i = j; } }); p.mem.splice(i, 1); } };
-  const dizer = (W, t, ids = [], k = 'vida', big = 0) => { W.log.push({ a: ano(W), t, ids, k, big, e: W.era }); if (W.log.length > 260) { const i = W.log.findIndex(l => !l.big); W.log.splice(i < 0 ? 0 : i, 1); } W.ev.push({ k: 'log', t, ids, tipo: k, big }); };
+  const lembrar = (W, p, t, w = 1) => { const ja = p.mem.find(m => m.t === t); if (ja) { ja.a = ano(W); ja.v = (ja.v || 1) + 1; if (Math.abs(ja.w) < 3) ja.w = +(ja.w * 1.1).toFixed(2); return; } const m = { a: ano(W), t, w }; if (Math.abs(w) >= 2) m.l = [Math.round(p.x), Math.round(p.y)]; p.mem.push(m); if (p.mem.length > 18) { let i = 0, b = 1e9; p.mem.forEach((m, j) => { const v = Math.abs(m.w) * 4 - (ano(W) - m.a) * .08; if (v < b) { b = v; i = j; } }); p.mem.splice(i, 1); } };
+  const dizer = (W, t, ids = [], k = 'vida', big = 0) => { if (W.log.slice(-8).some(l => l.t === t && ano(W) - l.a < 2)) return; W.log.push({ a: ano(W), t, ids, k, big, e: W.era }); if (W.log.length > 260) { const i = W.log.findIndex(l => !l.big); W.log.splice(i < 0 ? 0 : i, 1); } W.ev.push({ k: 'log', t, ids, tipo: k, big }); };
   const rel = (p, q) => p.rel[q.id] || 0, mudaRel = (p, q, d) => { p.rel[q.id] = Math.round(clamp(rel(p, q) + d, -100, 100)); };
   const parente = (W, a, b) => { const up = (i, n) => { const r = W.arv[i]; return !i || !r ? [] : n ? [`${W.nome}:${i}`, ...up(r.ma, n - 1), ...up(r.pa, n - 1), ...(r.anc || [])] : [`${W.nome}:${i}`, ...(r.anc || [])]; }, A = new Set(up(a.id, 2)); return up(b.id, 2).some(i => A.has(i)); };
   const predio = (W, k) => W.predios.filter(b => b.k === k && b.ok >= 1), dorme = W => { const f = (W.t / ANO) % 1; return f > .74; };
@@ -147,24 +147,24 @@ const Mundo = (() => {
   const combina = (W, p, q) => { const a = idade(W, p), b = idade(W, q); return p !== q && !p.par && !q.par && a > 16 && b > 16 && Math.abs(a - b) < 14 && p.gay === q.gay && (p.s !== q.s) !== p.gay && !(ano(W) - (p.prom ?? -99) < 9) && !(ano(W) - (q.prom ?? -99) < 9) && !parente(W, p, q); };
   function casar(W, a, b, quieto) {
     a.par = b.id; b.par = a.id; W.arv[a.id].par = b.id; W.arv[b.id].par = a.id; mudaRel(a, b, 40); mudaRel(b, a, 40); if (quieto) return;
-    for (const p of [a, b]) lembrar(W, p, `Casei com ${por(W, p.par).n}`, 3); dizer(W, `${nomeC(W, a)} e ${nomeC(W, b)} se casaram.`, [a.id, b.id], 'amor'); W.ev.push({ k: 'amor', id: a.id });
+    for (const p of [a, b]) lembrar(W, p, `Casei com ${por(W, p.par).n}`, 3); dizer(W, `${nomeC(W, a)} e ${nomeC(W, b)} se casaram.`, [a.id, b.id], 'amor'); W.ev.push({ k: 'amor', id: a.id }); ganchos.casou?.(W, a, b);
   }
   function morrer(W, p, causa) {
     const i = idade(W, p); W.mortos++; W.gente.splice(W.gente.indexOf(p), 1); W.idx.delete(p.id); const r = W.arv[p.id]; r.d = W.t / ANO; r.of = p.of; r.feitos = p.feitos.slice(0, 3);
     const par = por(W, p.par); if (par) { par.par = 0; par.viu = p.id; }
     for (const q of W.gente) { const v = rel(q, p) + (q.ma === p.id || q.pa === p.id || p.par === q.id ? 60 : 0); delete q.rel[p.id]; if (v > 45) { q.dor = clamp(q.dor + v / 120, 0, 1); q.saud = p.n; lembrar(W, q, `Perdi ${p.n}`, -Math.min(3, v / 40)); } }
-    const f = p.feitos[0]; dizer(W, `${nomeC(W, p)} morreu aos ${i} anos${causa ? `, ${causa}` : ''}.${f ? ` Será ${g(p, 'lembrado', 'lembrada')} porque ${f}.` : ''}`, [p.id], 'morte', p.id === W.lider || p.feitos.length > 1 ? 1 : 0); W.ev.push({ k: 'morte', x: p.x, y: p.y });
+    const f = p.feitos[0]; dizer(W, `${nomeC(W, p)} morreu aos ${i} anos${causa ? `, ${causa}` : ''}.${f ? ` Será ${g(p, 'lembrado', 'lembrada')} porque ${f}.` : ''}`, [p.id], 'morte', p.id === W.lider || p.feitos.length > 1 ? 1 : 0); W.ev.push({ k: 'morte', x: p.x, y: p.y }); ganchos.morre?.(W, p);
     for (const c of p.fil) { const q = por(W, c); if (q && idade(W, q) < 16 && !por(W, q.ma) && !por(W, q.pa)) { const t = W.gente.filter(a => adulto(W, a) && a.par && a !== q).sort((a, b) => b.tr.bon + (b.f === q.f) - a.tr.bon - (a.f === q.f))[0]; if (t) { q.h = t.h; t.fil.push(q.id); por(W, t.par)?.fil.push(q.id); lembrar(W, q, `${t.n} me acolheu quando fiquei só`, 3); mudaRel(q, t, 60); mudaRel(t, q, 50); dizer(W, `${t.n} acolheu ${q.n}, que ficou sem os pais.`, [t.id, q.id], 'amor'); } } }
     if (p.id === W.lider) escolheLider(W);
   }
   function escolheLider(W, quieto) {
-    const c = W.gente.filter(p => idade(W, p) >= 18); if (!c.length) { W.lider = 0; return; } for (const p of c) p.pres = prestigio(W, p);
+    const c = W.gente.filter(p => idade(W, p) >= 18); if (!c.length) { W.lider = 0; return; } for (const p of c) p.pres = prestigio(W, p) - (p.id !== W.lider ? Math.max(0, idade(W, p) - 58) * .09 : 0);
     const ant = W.lider && W.arv[W.lider], her = W.leis.sucessao === 1 && ant && c.filter(p => p.ma === W.lider || p.pa === W.lider).sort((a, b) => b.b - a.b).pop(), p = her || c.sort((a, b) => b.pres - a.pres)[0]; if (p.id === W.lider) return;
     W.lider = p.id; lembrar(W, p, 'O povo passou a me ouvir como líder', 3); if (p.so === 'lider') sonho(W, p); if (!quieto) dizer(W, `${nomeC(W, p)} agora lidera o povo${her ? ', por herança' : ''}.`, [p.id], 'lider', 1);
   }
   function sonho(W, p) { lembrar(W, p, `Realizei meu sonho de ${SONHOS[p.so]}`, 3); p.hu = 1; p.sent = 0; dizer(W, `${p.n} realizou o sonho de ${SONHOS[p.so]}.`, [p.id], 'sonho'); W.ev.push({ k: 'sonho', id: p.id }); const o = Object.keys(SONHOS).filter(k => k !== p.so && !(k === 'amor' && p.par) && !(k === 'lider' && p.id === W.lider)); p.so = pick(o); }
   // o plano do povo (mente.js) empurra as escolhas de cada um; as técnicas aprendidas ficam para sempre
-  const ganchos = {}, mo = (W, k) => W.mod?.[k] || 0, fx = (W, k) => W.fx?.[k] || 0, tc = (W, k) => Math.min(12, W.tecn?.[k] || 0);
+  const ganchos = {}, mo = (W, k) => W.mod?.[k] || 0, fx = (W, k) => (W.fx?.[k] || 0) + (W.apr?.[k] || 0), tc = (W, k) => Math.min(12, W.tecn?.[k] || 0);
   function precisa(W) { const n = W.gente.length, c = W.com / Math.max(1, n), dl = W.gente.filter(p => p.sick).length; const o = { campo: clamp(1.9 - Math.max(0, c - (W.folga || 0)) * .8, 0, 1.9), obra: clamp((W.predios.some(b => b.ok < 1) ? .8 : .1) + (W.mat < 18 ? .7 : W.mat < 40 ? .25 : 0)), saber: .55 + W.era * .03, cura: clamp(.12 + dl * .3), fe: .15 + clamp(cultura(W).fe) * .4 }; for (const k in o) o[k] += mo(W, k); return o; }
   function oficio(W, p) {
     const n = precisa(W), T = Math.max(1, W.gente.filter(q => q.of).length), pref = { campo: -p.tr.cur * .15 - p.op.mud * .1, obra: p.tr.cor * .2 + (p.so === 'obra') * .4, saber: p.tr.cur * .5 - p.op.fe * .15 + (p.so === 'descobrir') * .5, cura: p.tr.bon * .4, fe: p.op.fe * .55 }; let b = null, bs = -9;
@@ -190,10 +190,11 @@ const Mundo = (() => {
   const ir = (W, p, x, y) => { p.cam = rota(W, p.x, p.y, x, y) || []; };
   const irP = (W, p, b) => { if (!b) return false; const [x, y] = porta(b); ir(W, p, x, y); p.al = b.id; return true; };
   function decidir(W, p) {
+    if (W.roda && ganchos.vai?.(W, p)) return;
     const o = vontades(W, p); p.por = o.slice(0, 3).map(q => ({ a: q.a, s: +q.s.toFixed(2), y: q.y }));
     for (const { a } of o) { p.al = 0; p.dentro = 0; let d = 2.4, ok = true; const casa = W.predios.find(b => b.id === p.h), pr = W.predios[0];
       if (a === 'dormir') { d = 4.6; casa ? irP(W, p, casa) : irP(W, p, pr); } else if (a === 'comer') { d = 1.5; irP(W, p, casa || pr); }
-      else if (a === 'festa') { ir(W, p, ...perto(W, pr.x + .5, pr.y + .5, 3)); d = 3; } else if (a === 'brincar' || a === 'passear') { const v = a === 'passear' && R() < .35 && pick(predio(W, 'invento')); v ? irP(W, p, v) : ir(W, p, ...perto(W, p.x, p.y, a === 'passear' ? 8 : 4)); }
+      else if (a === 'festa') { ir(W, p, ...perto(W, pr.x + .5, pr.y + .5, 3)); d = 3; } else if (a === 'brincar' || a === 'passear') { const v = a === 'passear' && R() < .35 && pick(predio(W, 'invento')); v ? irP(W, p, v) : (() => { const m = a === 'passear' && R() < .35 && pick(p.mem.filter(m => m.l && livre(W, ...m.l))), c = a === 'brincar' && R() < .7 && pick(W.gente.filter(q => q !== p && !q.dentro && idade(W, q) < 14 && idade(W, q) > 2)); if (m) { p.por[0].y = `voltou ao lugar de uma lembrança do ano ${m.a}`; ir(W, p, ...m.l); } else c ? ir(W, p, ...perto(W, c.x, c.y, 2)) : ir(W, p, ...perto(W, p.x, p.y, a === 'passear' ? 8 : 4)); })(); }
       else if (a === 'aprender') ok = irP(W, p, pick(predio(W, 'escola')) || pr); else if (a === 'ensinar') irP(W, p, pick(predio(W, 'escola')) || pr); else if (a === 'rezar' || a === 'luto') irP(W, p, pick(predio(W, a === 'luto' && predio(W, 'memorial').length ? 'memorial' : 'templo')) || pr);
       else if (a === 'trabalhar') { d = 3.4; const obs = W.predios.filter(b => b.ok < 1), ob = obs.find(b => (b.novo || b.k === 'invento') && R() < .6) || obs[R() * obs.length | 0]; const k = { campo: 'campo', obra: 'oficina', saber: 'escola', cura: 'saude', fe: 'templo' }[p.of]; const ter = W.obras[0]; if (ter && (p.of === 'obra' ? !ob || R() < .5 : p.of === 'campo' && R() < .22)) { p.ter = ter.id; const v = beira(W, ter.tiles[ter.feito]); if (v) ir(W, p, ...v); p.dur = d; p.act = a; p.ate = 0; return; } p.ter = 0; if (p.of === 'campo' && lida(W, p)) { p.act = a; p.dur = d * rnd(.8, 1.2); p.ate = 0; return; } p.faz = 0; const iv = R() < .3 && pick(predio(W, 'invento').filter(b => b.of === p.of)); ok = irP(W, p, p.of === 'obra' && ob ? ob : iv || pick(predio(W, k)) || (p.of === 'campo' ? null : pr)); }
       else { const alvo = a === 'cortejar' ? por(W, p.crush) : amigo(W, p); ok = !!alvo; if (alvo) { p.al = alvo.id; ir(W, p, ...perto(W, alvo.x, alvo.y, 1)); d = 2; } }
@@ -244,7 +245,7 @@ const Mundo = (() => {
   function conversa(W, p, q) {
     let af = 0; for (const k of TR) af -= Math.abs(p.tr[k] - q.tr[k]); for (const k of EX) af -= Math.abs(p.op[k] - q.op[k]) * .7; const d = 9 + af * 1.1 + (p.tr.bon + q.tr.bon) * 2 + rnd(-6, 6) + (p.f === q.f ? 3 : 0); mudaRel(p, q, d); mudaRel(q, p, d); p.amor = 0; q.amor = clamp(q.amor - .5); W.ev.push({ k: 'papo', id: p.id, q: q.id, d });
     // ideias passam de um para outro conforme a afinidade, e a fofoca muda a opinião sobre terceiros
-    const f = .05 + Math.max(0, rel(q, p)) * .001; for (const k of EX) { const m = (p.op[k] - q.op[k]) * f; q.op[k] = clamp(q.op[k] + m, -1, 1); p.op[k] = clamp(p.op[k] - m * .5, -1, 1); }
+    const f = .05 + Math.max(0, rel(q, p)) * .001; for (const k of EX) { const m = (p.op[k] - q.op[k]) * f; q.op[k] = clamp(q.op[k] + m * (q.raiz?.[k] ? .15 : 1), -1, 1); p.op[k] = clamp(p.op[k] - m * .5 * (p.raiz?.[k] ? .15 : 1), -1, 1); } ganchos.troca?.(W, p, q, d); ganchos.troca?.(W, q, p, d);
     const ids = Object.keys(p.rel); if (ids.length) { const z = por(W, +pick(ids)); if (z && z !== q && Math.abs(rel(p, z)) > 30) mudaRel(q, z, rel(p, z) * .05); }
     if (d < -6 && rel(p, q) < -35 && R() < .25) { dizer(W, `${p.n} e ${q.n} discutiram feio.`, [p.id, q.id], 'briga'); lembrar(W, p, `Briguei com ${q.n}`, -1.5); lembrar(W, q, `Briguei com ${p.n}`, -1.5); }
     if (p.sick && !q.sick && R() < .12) q.sick = 1; if (combina(W, p, q) && rel(p, q) > 9) { if (!p.crush || !por(W, p.crush) || por(W, p.crush).par || rel(p, q) > rel(p, por(W, p.crush))) p.crush = q.id; }
@@ -269,7 +270,7 @@ const Mundo = (() => {
   function pronto(W, b, p) {
     const n = nomeP(b); b.ok = 1; for (const id of Object.keys(b.maos || {})) { const q = por(W, +id); if (!q) continue; if (q.so === 'obra' && b.k !== 'casa' && b.k !== 'campo') { q.feitos.push(`ergueu ${b.k === 'marco' ? 'o monumento' : 'a obra'} "${n}"`); sonho(W, q); } } delete b.maos;
     if (b.novo) { delete b.novo; if (b.k === 'marco') { dizer(W, `${n}: o povo terminou a maior obra da era ${ERAS[b.e].de}.`, [p.id], 'obra', 1); for (const q of W.gente) { q.hu = 1; lembrar(W, q, `Vi nascer ${n}`, 1.5); } if (b.e === 6) { W.festa = 14; dizer(W, `O foguete subiu. ${nomeC(W, p)} apertou o botão, ${ano(W)} anos depois da primeira fogueira.`, [p.id], 'era', 1); W.ev.push({ k: 'fim' }); } } else if (b.k !== 'casa' && b.k !== 'campo') dizer(W, b.k === 'curral' ? `${n} de pé: ${p.n} ${{ peixe: 'soltou os primeiros peixes', abelha: 'recuou devagar', pato: 'encheu o lago' }[b.esp] || 'fechou a porteira'}.` : `${n}: obra concluída por ${p.n}.`, [p.id], 'obra'); }
-    W.ev.push({ k: 'pronto', b: b.id });
+    W.ev.push({ k: 'pronto', b: b.id }); if (p) ganchos.pronto?.(W, b, p);
   }
   const PORQ = { casa: 'há gente sem teto próprio', campo: 'a comida anda curta', oficina: 'falta material', escola: 'o saber precisa de casa', saude: 'ninguém quer perder mais gente', templo: 'o povo pede um lugar de silêncio', marco: 'o povo quer ser lembrado', memorial: 'os que partiram merecem um lugar', porto: 'o mar também dá de comer', curral: 'bicho solto come a horta' };
   // a cada ano, os prédios mais atrasados são refeitos no estilo da era
@@ -295,7 +296,7 @@ const Mundo = (() => {
   function virada(W) {
     const A = ano(W), n = W.gente.length, med = [1.7, 1.45, 1.25, 1.1, .85, .65, .5][W.era]; W.chuva--; W.seca--; for (const k in W.contrib) W.contrib[k] *= .97; for (let i = 0; i < W.uso.length; i++) W.uso[i] *= .93;
     for (const p of W.gente.slice()) {
-      const i = idade(W, p); if (!W.idx.has(p.id)) continue; if (p.sick) { p.hp -= rnd(.05, .3) * med; if (R() < .25) p.sick = 0; } p.dor = clamp(p.dor - .06); for (const k of EX) p.op[k] *= .992; p.pres = prestigio(W, p);
+      const i = idade(W, p); if (!W.idx.has(p.id)) continue; if (p.sick) { p.hp -= rnd(.05, .3) * med; if (R() < .25) p.sick = 0; } p.dor = clamp(p.dor - .06); for (const k of EX) if (!p.raiz?.[k]) p.op[k] *= .996; p.pres = prestigio(W, p);
       const risco = .0008 * Math.exp(.088 * Math.max(0, i - 18)) * (.55 + med * .45) + (i < 3 ? .012 * med : 0); if (p.hp <= 0 || R() < risco) { morrer(W, p, p.hp <= 0 ? p.sick ? `${g(p, 'levado', 'levada')} pela doença` : 'de fome' : i > 72 ? 'em paz' : ''); continue; }
       if (i >= 15 && (!p.of || (A + p.id) % 5 === 0 || (W.com < n * .9 && p.of !== 'campo' && R() < .4))) { const novo1 = !p.of; oficio(W, p); if (novo1) { p.so ||= pick(Object.keys(SONHOS)); lembrar(W, p, `Comecei como ${g(p, ...OFICIOS[p.of])}`, 1); } }
       if (p.so === 'familia' && p.fil.length > 2) sonho(W, p); if (p.so === 'harmonia' && W.hu > .74 && R() < .1) sonho(W, p);
@@ -360,7 +361,7 @@ const Mundo = (() => {
     if (tipo === 'rio') { const s = z => (T[z] === 2 || T[z] === 1 || T[z] === 3) && !W.oq[z] && !W.reserva.has(z) && !perte(W, z, 1.8), ini = todos_(q => s(q) && viz4(q).some(z => T[z] === 7 || T[z] === 5)); for (let k = 0; k < 6 && ini.length; k++) { const a = algum(ini), de = { [a]: -1 }, f = [a]; let fim = -1; for (let i = 0; i < f.length && fim < 0; i++) for (const z of viz4(f[i]).sort(() => R() - .5)) { if (T[z] === 0) { fim = f[i]; break; } if (de[z] === undefined && s(z)) { de[z] = f[i]; f.push(z); } } const o = []; for (let c = fim; c >= 0; c = de[c]) o.push(c); if (o.length > 8 && o.length < 40) return o; } return []; }
     const q = algum(todos_(q => solto(W, q) && !perte(W, q, 3))); return q < 0 ? [] : mancha(W, q, 5 + W.era + R() * 6 | 0, z => solto(W, z) && !perte(W, z, 2.3));
   }
-  const LUG = ['da Garça', 'do Sereno', 'da Lua', 'dos Sussurros', 'do Primeiro Dia', 'da Boa Sede', 'das Três Irmãs', 'do Vagalume', 'da Volta', 'do Silêncio', 'da Promessa', 'dos Peixes'];
+  const LUG = ['do Vento Manso', 'das Pegadas', 'da Neblina', 'do Assobio', 'das Pipas', 'do Fim de Tarde', 'da Conversa', 'do Caranguejo', 'das Lanternas', 'do Recomeço', 'da Chuva Boa', 'da Garça', 'do Sereno', 'da Lua', 'dos Sussurros', 'do Primeiro Dia', 'da Boa Sede', 'das Três Irmãs', 'do Vagalume', 'da Volta', 'do Silêncio', 'da Promessa', 'dos Peixes'];
   const fotografar = W => { (W.fotos ||= {})[W.era] = { a: ano(W), T: W.T.join(''), b: W.predios.map(b => [b.x, b.y, b.k === 'campo' ? 1 : b.k === 'casa' ? 0 : 2]) }; };
   // alguém tem uma ideia para a terra; ideias grandes passam pelo conselho
   // traço livre: só fica o que a física da ilha aceita
@@ -370,7 +371,7 @@ const Mundo = (() => {
   function propor(W, p, tipo, nome, dado) {
     if (tipo === 'istmo') return ganchos.istmo?.(W, p, nome) || null; if ((tipo === 'rio' || tipo === 'monte' || tipo === 'baia') && W.era < 2 || (tipo === 'ilhota' || tipo === 'terraco') && W.era < 3) return null; if (!TERRA[tipo] || !dado && W.ideia || W.obras.length > (dado ? 2 : 1) || (tipo === 'cais' && W.era < 1) || (tipo === 'aterro' && W.era < 2)) return null; const tiles = dado || tracado(W, tipo), min = { ponte: 1, canal: 1, cais: 4, pedreira: 1, baia: 6, monte: 5, terraco: 4, ilhota: 5 }[tipo] || 3; if (tiles.length < min) return null;
     const cod = CODIGO[tipo], F = W.T.slice(); let pontes = []; for (const q of tiles) F[q] = cod; if (cod === 0 || cod === 7) { if (ilhados(W, F) > ilhados(W, W.T)) return null; } if ((cod === 5 || cod === 3 && tipo !== 'ilhota') && tiles.length) { const antes = ilhados(W, W.T); if (cod === 5) for (const q of tiles) if (W.uso[q] > 5) { F[q] = 6; pontes.push(q); } for (let k = 0; k < (tipo === 'rio' ? 7 : 4) && ilhados(W, F) > antes; k++) { if (cod === 3) return null; const q = tiles[(tiles.length * (k + .5) / (tipo === 'rio' ? 7 : 4)) | 0]; F[q] = 6; pontes.push(q); } if (ilhados(W, F) > antes) return null; }
-    const usados = new Set(W.lugares.map(l => l.n)), nm = String(nome || '').replace(/[^\p{L}\p{N} '-]/gu, '').trim().slice(0, 34) || (R() < .45 ? `${TERRA[tipo][0]} ${p.n}` : `${TERRA[tipo][0]} ${pick(LUG)}`), i = { id: W.prox++, tipo, tiles, pontes, feito: 0, pr: 0, autor: p.id, nome: usados.has(nm) ? `${nm} ${fam(W, p).n}` : nm, a: ano(W) }; if (tipo === 'ilhota') i.cod = tiles.map(q => viz4(q).every(z => tiles.includes(z)) ? 3 : 1); lembrar(W, p, `Tive a ideia: ${i.nome}`, 2);
+    const usados = new Set(W.lugares.map(l => l.n)), nm = String(nome || '').replace(/[^\p{L}\p{N} '-]/gu, '').trim().slice(0, 34) || (p.saud && R() < .5 ? `${TERRA[tipo][0]} ${p.saud}` : R() < .3 ? `${TERRA[tipo][0]} ${p.n}` : `${TERRA[tipo][0]} ${pick(LUG)}`), i = { id: W.prox++, tipo, tiles, pontes, feito: 0, pr: 0, autor: p.id, nome: usados.has(nm) ? `${nm} ${fam(W, p).n}` : nm, a: ano(W) }; if (tipo === 'ilhota') i.cod = tiles.map(q => viz4(q).every(z => tiles.includes(z)) ? 3 : 1); lembrar(W, p, `Tive a ideia: ${i.nome}`, 2);
     if (!W.ideia && (tiles.length > (dado ? 24 : 8) || (tipo === 'pedreira' && W.leis.bosque === 1))) { W.ideia = i; W.proxD = Math.min(W.proxD, ano(W) + 1); } else comecar(W, i); return i;
   }
   function comecar(W, i) { W.obras.push(i); for (const q of i.tiles) W.reserva.add(q); const p = por(W, i.autor); dizer(W, `${p?.n || 'O povo'} começou: ${i.nome}, para ${TERRA[i.tipo][1]}.`, [i.autor], 'terra', 1); W.ev.push({ k: 'terra', q: i.tiles[0] }); }
@@ -455,7 +456,7 @@ const Mundo = (() => {
   // ---------- quem joga interfere ----------
   function poder(W, k, a) {
     const P = PODERES[k]; if (W.sopro < P.custo) return false;
-    if (k === 'chuva') { W.chuva = 3; W.seca = 0; dizer(W, 'Uma chuva mansa caiu sobre as lavouras.', [], 'chuva'); } else if (k === 'cura') { todos(W, p => { p.sick = 0; p.hp = clamp(p.hp + .5); }); dizer(W, 'Os doentes acordaram bem, e ninguém soube explicar.', [], 'cura'); op(W, 'fe', .06); }
+    if (k === 'sinal') ganchos.sinal?.(W); else if (k === 'chuva') { W.chuva = 3; W.seca = 0; dizer(W, 'Uma chuva mansa caiu sobre as lavouras.', [], 'chuva'); } else if (k === 'cura') { todos(W, p => { p.sick = 0; p.hp = clamp(p.hp + .5); }); dizer(W, 'Os doentes acordaram bem, e ninguém soube explicar.', [], 'cura'); op(W, 'fe', .06); }
     else if (k === 'festa') { W.festa = 9; todos(W, p => { p.ate = 0; p.cam = []; decidir(W, p); }); dizer(W, 'O povo largou tudo e foi dançar na praça.', [], 'festa'); }
     else if (k === 'viajantes') { if (W.gente.length > teto(W) - 4) return false; const c = chegada(W, 4); dizer(W, `A família ${fam(W, c[0]).n} chegou pelo mar.`, c.map(p => p.id), 'nasc', 1); }
     else if (k === 'inspirar') { const p = por(W, a); if (!p) return false; p.tr.cur = clamp(p.tr.cur + .3, -1, 1); p.hu = 1; p.so = 'descobrir'; const v = ERAS[W.era].custo * .3; W.sab += v; W.contrib[p.id] = (W.contrib[p.id] || 0) + v; lembrar(W, p, 'Uma ideia veio inteira, como um sopro', 3); if (idade(W, p) > 14) p.of = 'saber'; dizer(W, `${p.n} acordou com uma ideia que não ${g(p, 'o', 'a')} deixa em paz.`, [p.id], 'saber'); }
@@ -464,7 +465,7 @@ const Mundo = (() => {
       if (k === 'erguer') W.fila.push(...l.map(p => [p[1], 1])); else { const s = new Set(l.map(p => p[1])), mar = l.some(p => viz4(p[1]).some(z => W.T[z] === 0)) ? 0 : 5, F = W.T.slice(); for (const q of s) F[q] = mar; if (ilhados(W, F) > ilhados(W, W.T)) return false; W.fila.push(...l.map(p => [p[1], mar])); }
       dizer(W, k === 'erguer' ? 'A terra subiu do fundo da água, devagar, sem ninguém cavar.' : 'O chão cedeu, e a água tomou o lugar.', [], 'terra', 1); op(W, 'fe', .03); }
     else { const [x, y] = a, b = W.predios.find(b => b.k !== 'praca' && Math.abs(b.x + .5 - x) < 1.3 && Math.abs(b.y + .5 - y) < 1.3), v = W.gente.filter(p => Math.hypot(p.x - x, p.y - y) < 4); W.ev.push({ k: 'raio', x, y }); for (const p of v) { lembrar(W, p, 'Vi um raio cair perto de mim', -2); p.op.fe = clamp(p.op.fe + (p.op.fe > -.4 ? .3 : -.1), -1, 1); p.ate = 0; p.cam = []; } if (b) { b.ok = .1; dizer(W, `Um raio queimou ${b.k === 'casa' ? 'uma casa' : b.k === 'campo' ? 'uma lavoura' : `"${nomeP(b)}"`}. O povo já fala em reerguer.`, v.slice(0, 3).map(p => p.id), 'raio', 1); } else dizer(W, 'Um raio caiu em chão vazio, e o povo quis saber por quê.', v.slice(0, 3).map(p => p.id), 'raio'); }
-    W.sopro -= P.custo; return true;
+    W.sopro -= P.custo; ganchos.agiu?.(W, k); return true;
   }
   // quem joga pode chamar um bicho para perto de alguém
   function chamar(W, k) { if (W.sopro < 15 || !podeCriar(W, k)) return null; const l = W.gente.filter(p => adulto(W, p)).sort((a, b) => (b.of === 'campo') + b.tr.bon - (a.of === 'campo') - a.tr.bon), p = l[R() * Math.min(5, l.length) | 0]; if (!p) return null; W.sopro -= 15; amansar(W, p, k); return p; }
@@ -472,7 +473,7 @@ const Mundo = (() => {
   // o que uma conversa com quem joga pode mudar, sempre dentro de limites
   function marcar(W, p, r) {
     const out = []; if (r.lembranca) lembrar(W, p, String(r.lembranca).slice(0, 90), clamp(+r.peso || 2, -3, 3)); if (SONHOS[r.sonho] && r.sonho !== p.so && !(r.sonho === 'amor' && p.par)) { p.so = r.sonho; out.push(`Novo sonho: ${SONHOS[r.sonho]}`); }
-    if (EIXOS[r.eixo] && +r.rumo) { const d = clamp(+r.rumo, -1, 1) * .35; p.op[r.eixo] = clamp(p.op[r.eixo] + d, -1, 1); out.push(`Mais perto de: ${EIXOS[r.eixo][d > 0 ? 0 : 1].toLowerCase()}`); }
+    if (EIXOS[r.eixo] && +r.rumo) { const d = clamp(+r.rumo, -1, 1) * .35; p.op[r.eixo] = clamp(p.op[r.eixo] + d, -1, 1); ganchos.convicto?.(W, p, r.eixo, d); out.push(`Mais perto de: ${EIXOS[r.eixo][d > 0 ? 0 : 1].toLowerCase()}`); }
     if (OFICIOS[r.oficio] && adulto(W, p) && r.oficio !== p.of) { p.of = r.oficio; out.push(`Novo ofício: ${g(p, ...OFICIOS[r.oficio])}`); } const q = r.pessoa && W.gente.find(z => z !== p && z.n.toLowerCase() === String(r.pessoa).toLowerCase()); if (q && +r.afeto) { mudaRel(p, q, clamp(+r.afeto, -1, 1) * 30); out.push(`${+r.afeto > 0 ? 'Aproximou-se de' : 'Afastou-se de'} ${q.n}`); }
     if (BICHOS[r.cria] && adulto(W, p) && podeCriar(W, r.cria) && amansar(W, p, r.cria)) out.push(`Vai criar ${BICHOS[r.cria][1]}`); if (['plantas', 'tudo'].includes(r.come) && (r.come === 'plantas') !== !!p.veg && !(r.come === 'tudo' && semCarne(W))) { p.veg = r.come === 'plantas' ? 1 : 0; out.push(p.veg ? 'Não come mais carne' : 'Voltou a comer carne'); }
     p.hu = clamp(p.hu + clamp(+r.humor || 0, -1, 1) * .3); if (TERRA[r.obra] && adulto(W, p)) { const i = propor(W, p, r.obra, r.nomeObra); if (i) out.push(`Nova ideia: ${i.nome}`); } if (r.casa && typeof r.casa === 'object' && adulto(W, p)) { const b = criar(W, p, r.casa); if (b) out.push(`Redesenhou a casa: ${descreve(b.g).toLowerCase()}`); } if (ACOES[r.acao] && !['cortejar', 'festa', 'luto'].includes(r.acao)) { p.quer = r.acao; } return out;
@@ -488,7 +489,7 @@ const Mundo = (() => {
       if (!p.ate) { p.ate = W.t + (p.dur || 1.5); p.dentro = (p.act === 'dormir' || p.act === 'comer') && p.al === p.h && p.h ? 1 : 0; continue; } if (W.t < p.ate) continue; if (terminou(W, p) || !W.idx.has(p.id)) continue; p.dentro = 0;
       if (p.quer) { const q = p.quer; p.quer = 0; const o = vontades; p.forca = q; decidirCom(W, p, q); } else decidir(W, p);
     }
-    descobertas(W); if (ano(W) !== a0) virada(W);
+    ganchos.passo?.(W); descobertas(W); if (ano(W) !== a0) virada(W);
   }
   function decidirCom(W, p, q) { const v = { fome: p.fome, sono: p.sono, amor: p.amor, sent: p.sent }, b = { comer: 'fome', dormir: 'sono', conversar: 'amor', rezar: 'sent' }[q]; if (b) { p.fome = p.sono = p.amor = p.sent = 0; p[b] = 3; decidir(W, p); Object.assign(p, v); } else decidir(W, p); p.por.unshift({ a: q, s: 2, y: 'ouviu a sua voz' }); p.por.length = Math.min(3, p.por.length); }
   const avancar = (W, anos) => { for (let i = 0; i < anos * ANO / .5; i++) passo(W, .5); W.ev = []; };
@@ -501,6 +502,6 @@ const Mundo = (() => {
   }
   const abrir = o => { if (!o || !Array.isArray(o.gente) || !o.predios?.length) return null; if (o.v === 1) return prepara(crescer(o)); if (o.v !== 2) return null; if (typeof o.T === 'string') o.T = [...o.T].map(Number); if (o.dil && !DIL.some(d => d.k === o.dil.k)) o.dil = null; return prepara(o); };
 
-  return { adotar, cabem, limite, ganchos, chegada, N, ANO, MAXP, ERAS, TRACOS, EIXOS, OFICIOS, PREDIOS, SONHOS, ACOES, PODERES, PELES, CABELOS, clamp, ix, g, novo, abrir, guardar, passo, avancar, ano, idade, por, fam, nomeC, nomeP, cultura, conselho, dilema, votar, soprarVoto, poder, marcar, dorme, rel, precisa, lembrar, TERRA, GENES, estacao, poluicao, regada, propor, criar, estiloDe, gosto, anda, NOMES: FORMAS, descreve, BICHOS, CACA, MESA, mesa, variedade, podeCriar, amansar, chamar, matas, DIL, convocar, dizer, pessoa, casar, morrer, todos, op, escolheLider, arquitetar, rota, subirEra, teto, ilhaT, deserta, assentar, mexe, oficio, desenhar, erguer, desfazer, fx, viz4, _t: { alcance, ilhados, mancha, viz4, comecar, C } };
+  return { livre, rel, mudaRel, adotar, cabem, limite, ganchos, chegada, N, ANO, MAXP, ERAS, TRACOS, EIXOS, OFICIOS, PREDIOS, SONHOS, ACOES, PODERES, PELES, CABELOS, clamp, ix, g, novo, abrir, guardar, passo, avancar, ano, idade, por, fam, nomeC, nomeP, cultura, conselho, dilema, votar, soprarVoto, poder, marcar, dorme, precisa, lembrar, TERRA, GENES, estacao, poluicao, regada, propor, criar, estiloDe, gosto, anda, NOMES: FORMAS, descreve, BICHOS, CACA, MESA, mesa, variedade, podeCriar, amansar, chamar, matas, DIL, convocar, dizer, pessoa, casar, morrer, todos, op, escolheLider, arquitetar, rota, subirEra, teto, ilhaT, deserta, assentar, mexe, oficio, desenhar, erguer, desfazer, fx, viz4, _t: { alcance, ilhados, mancha, viz4, comecar, C } };
 })();
 if (typeof module !== 'undefined') module.exports = Mundo;

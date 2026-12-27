@@ -30,7 +30,7 @@ const Povos = (() => {
     const anc = [...new Set(raizes(De, p.id))].slice(0, 24), r = De.arv[p.id], F = De.fams[p.f]; r.d = De.t / ANO; r.ex = 1; r.of = p.of; r.feitos = p.feitos.slice(0, 3); De.gente.splice(De.gente.indexOf(p), 1); De.idx.delete(p.id); const par = por(De, p.par); if (par) { par.par = 0; par.dor = .7; par.saud = p.n; }
     for (const q of De.gente) { const v = (q.rel[p.id] || 0) + (q.ma === p.id || q.pa === p.id || p.ma === q.id || p.pa === q.id ? 40 : 0); delete q.rel[p.id]; if (v > 45) { q.dor = clamp(q.dor + .3); q.saud = p.n; lembrar(De, q, `${p.n} foi morar do outro lado do mar`, -2); } }
     if (De.lider === p.id) M.escolheLider(De); let f = Pa.fams.findIndex(x => x.n === F.n && x.de === De.nome); if (f < 0) { Pa.fams.push({ n: F.n, c: F.c, a: ano(Pa), de: De.nome }); f = Pa.fams.length - 1; }
-    const [x, y] = praia(Pa, lado), q = M.pessoa(Pa, { f, x, y, b: p.b, s: p.s }); for (const k of ['n', 'tr', 'op', 'hab', 'gen', 'pele', 'cab', 'est', 'so', 'of', 'gay', 'hu', 'veg']) if (p[k] !== undefined) q[k] = p[k]; q.mem = p.mem.slice(-8); q.feitos = p.feitos.slice(); q.de = De.nome; Object.assign(Pa.arv[q.id], { n: q.n, pele: q.pele, cab: q.cab, est: q.est, de: De.nome, anc }); lembrar(Pa, q, `Deixei ${De.nome} e atravessei o mar`, 3);
+    const [x, y] = praia(Pa, lado), q = M.pessoa(Pa, { f, x, y, b: p.b, s: p.s }); for (const k of ['n', 'tr', 'op', 'hab', 'gen', 'pele', 'cab', 'est', 'so', 'of', 'gay', 'hu', 'veg']) if (p[k] !== undefined) q[k] = p[k]; q.mem = p.mem.slice(-12).map(({ l, ...m }) => m); M.ganchos.leva?.(De, Pa, p, q); q.feitos = p.feitos.slice(); q.de = De.nome; Object.assign(Pa.arv[q.id], { n: q.n, pele: q.pele, cab: q.cab, est: q.est, de: De.nome, anc }); lembrar(Pa, q, `Deixei ${De.nome} e atravessei o mar`, 3);
     // criança pequena não fica para trás
     for (const id of p.fil) { const z = por(De, id); if (!z || idade(De, z) > 15 || por(De, z.ma) || por(De, z.pa) || De.gente.some(a => a.fil.includes(id))) continue; const k = atravessar(De, Pa, z, lado), e = p.s === 'f' ? 'ma' : 'pa'; k[e] = q.id; Pa.arv[k.id][e] = q.id; q.fil.push(k.id); }
     return q;
@@ -104,7 +104,7 @@ const Povos = (() => {
     carga(A, B, P, b) { const W = b.de ? A : B; W.com += b.q || 0; W.mat = Math.min(110, W.mat + (b.m || 0)); },
     exige(A, B, P, b) { const W = b.de ? A : B, O = b.de ? B : A; if (P.guerra) return; convocar(W, 'viz_ultimato', `${O.nome} quer ${CAUSAS[b.c][1]}, e não perguntou. Mandou avisar.`, { c: b.c }); },
     tropa(A, B, P, b) { batalha(A, B, P, b.de); },
-    festa(A, B, P) { A.festa = B.festa = 8; muda(P, 7, -5); conta(A, B, P, `${A.nome} e ${B.nome} fizeram a mesma festa, uma em cada praia.`); },
+    festa(A, B, P) { A.festa = B.festa = 8; muda(P, 7, -5); if (ano(A) - (P.festaA ?? -99) < 30) return; P.festaA = ano(A); conta(A, B, P, `${A.nome} e ${B.nome} fizeram a mesma festa, uma em cada praia.`); },
     espiao(A, B, P, b) {
       const O = b.de ? B : A, W = b.de ? A : B, e = por(O, b.p); if (!e) return; if (R() < .52 + e.tr.cur * .15) { O.sab += custo(O) * (W.era > O.era ? .8 : .45); e.feitos.push(`trouxe um segredo de ${W.nome}`); lembrar(O, e, `Voltei de ${W.nome} com um segredo`, 3); muda(P, -2); nota(P, A, `${e.n}, de ${O.nome}, voltou de ${W.nome} com um segredo.`); return dizer(O, `${e.n} voltou de ${W.nome} sabendo o que eles sabem.`, [e.id], 'dip', 1); }
       convocar(W, 'viz_espiao', `${e.n}, de ${O.nome}, foi ${g(e, 'pego', 'pega')} medindo a oficina com uma corda.`, { e: e.id, n: e.n });

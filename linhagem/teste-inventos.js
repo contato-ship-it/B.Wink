@@ -1,5 +1,5 @@
 // Mede as saídas e as invenções: node teste-inventos.js [partidas] [anos]
-const M = require('./mundo.js'), PL = require('./mente.js'); require('./saidas.js'); const V = require('./povos.js'), I = require('./invento.js'), Q = require('./arquipelago.js'), K = require('./reino.js'), n = +process.argv[2] || 2, F = +process.argv[3] || 300;
+const M = require('./mundo.js'), PL = require('./mente.js'); require('./saidas.js'); require('./vida.js'); const V = require('./povos.js'), I = require('./invento.js'), Q = require('./arquipelago.js'), K = require('./reino.js'), n = +process.argv[2] || 2, F = +process.argv[3] || 300;
 const conta = l => l.reduce((o, x) => (o[x] = (o[x] || 0) + 1, o), {});
 for (let g = 0; g < n; g++) {
   const A = M.novo(), B = V.fundar(A), P = V.novo(), usados = new Set(), nomes = new Set(), er = []; let magros = 0, ult = 0, ini = null, fxM = 0; Q.abrir(A, P); K.abrir(A, B, P);
