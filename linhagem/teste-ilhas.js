@@ -1,5 +1,5 @@
 // Simula o arquipélago inteiro: node teste-ilhas.js [partidas] [anos]
-const M = require('./mundo.js'); require('./mente.js'); require('./saidas.js'); require('./invento.js'); require('./vida.js'); const V = require('./povos.js'), Q = require('./arquipelago.js'), R = require('./reino.js'), n = +process.argv[2] || 2, F = +process.argv[3] || 250;
+const M = require('./mundo.js'); require('./mente.js'); require('./saidas.js'); require('./invento.js'); require('./vida.js'); require('./tecnica.js'); const V = require('./povos.js'), Q = require('./arquipelago.js'), R = require('./reino.js'), n = +process.argv[2] || 2, F = +process.argv[3] || 250;
 for (let g = 0; g < n; g++) {
   const A = M.novo(), B = V.fundar(A), P = V.novo(), h = [], er = []; let k0 = 0, g0 = null, ult = 0; Q.abrir(A, P); R.abrir(A, B, P);
   while (M.ano(A) < F) {

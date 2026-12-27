@@ -1,0 +1,16 @@
+// As grandes técnicas ocupam lugar na cidade. Cada uma tem a sua forma, feita com as mesmas peças das invenções.
+const Maquinas = (() => {
+  const cx = (x, y, z, w, d, h, c) => ({ f: 'caixa', x, y, z, w, d, h, c }), ci = (x, y, z, w, h, c) => ({ f: 'cilindro', x, y, z, w, d: w, h, c }), ma = (x, y, z, h, c, w = .4) => ({ f: 'mastro', x, y, z, w, d: w, h, c }), lu = (x, y, z, c, w = .7) => ({ f: 'luz', x, y, z, w, d: w, h: .6, c }), tu = (x, y, z, x2, y2, z2, w, c) => ({ f: 'tubo', x, y, z, x2, y2, z2, w, d: w, h: .5, c });
+  const V = '#4f9d5c', PECAS = {
+    telegrafo: [cx(4, 5.6, 0, 5, 4, 3.4, '#d9b48a'), { f: 'telhado', x: 4, y: 5.6, z: 3.4, w: 5, d: 4, h: 2, c: '#a5533c' }, ma(8, 3, 0, 11, '#6d4a35', .7), tu(6.8, 3, 9.6, 9.2, 3, 9.6, .4, '#8a5f3c'), tu(6.8, 3, 8.2, 9.2, 3, 8.2, .4, '#8a5f3c'), tu(4, 5.6, 5.2, 8, 3, 9.4, .14, '#3c4650'), lu(3.2, 7.7, 2, '#ffd98a'), { f: 'planta', x: 1.2, y: 8.8, z: 0, w: 1.4, d: 1.4, h: 1.6, c: V }],
+    eletrica: [cx(5, 6, 0, 8, 5, 4, '#b8654a'), cx(5, 6, 4, 8.4, 5.4, .5, '#e0d2bd'), ci(2.4, 2.4, 0, 2.2, 10, '#c97a5c'), ci(5.2, 2, 0, 2.2, 11.5, '#c97a5c'), { f: 'fumaca', x: 2.4, y: 2.4, z: 10.4, w: 1, d: 1, h: 1, c: '#fff' }, { f: 'roda', x: 7, y: 8.7, z: 2, w: 2.2, d: .4, h: 2.2, c: '#f7bb3f' }, ma(9, 2, 0, 8, '#8f98a8'), tu(8, 2, 7, 10, 2, 7, .3, '#8f98a8'), lu(3, 8.6, 2.4, '#ffe08a', .9)],
+    computador: [cx(5, 5, 0, 8, 7, 3.6, '#e6e9e4'), cx(5, 5, 3.6, 5.4, 4.6, 2.6, '#cfd8d8'), cx(5, 5, 6.2, 3, 2.6, .5, '#8fa4ac'), lu(3, 8.6, 1.8, '#6fe0c8'), lu(5, 8.6, 1.8, '#ffd98a'), lu(7, 8.6, 1.8, '#6fe0c8'), ma(8, 2.4, 3.6, 4, '#8f98a8'), { f: 'planta', x: 1, y: 9, z: 0, w: 1.4, d: 1.4, h: 1.6, c: V }],
+    solar: [0, 1, 2].flatMap(j => [0, 1].flatMap(i => [ma(2.8 + i * 4.4, 2 + j * 3, 0, 1.6, '#8f98a8'), cx(2.8 + i * 4.4, 2 + j * 3, 1.6, 3.8, 2, .35, '#2b4a86')])),
+    rede: [cx(3.4, 6.8, 0, 3.4, 3, 2.6, '#dfe5e6'), ma(6.4, 4, 0, 15, '#d3644a', .8), ...[5, 8, 11].map(z => tu(5, 4, z, 7.8, 4, z, .3, '#f3efe6')), ci(6.4, 4, 12, 1.6, .5, '#cfd8dc'), ci(5.4, 5, 9.6, 1.1, .5, '#cfd8dc'), lu(6.4, 4, 15.2, '#ff6a52', .9), lu(3.4, 8.4, 1.4, '#6fe0c8')],
+    servidor: [cx(5, 5, 0, 8.6, 7.4, 4.4, '#3f4f5a'), cx(5, 5, 4.4, 8.8, 7.6, .4, '#5d707c'), ...[2, 4, 6, 8].map(x => cx(x, 4.4, 4.8, 1.3, 2.4, 1.1, '#aab8be')), ...[1.8, 3.4, 5, 6.6, 8.2].map((x, i) => lu(x, 8.8, 1.4 + (i % 2) * 1.4, i % 2 ? '#6fe0c8' : '#7fb8ff', .6))],
+    satelite: [cx(3, 7, 0, 4, 3, 3, '#e6e9e4'), ci(6.4, 4, 0, 2, 4.6, '#cfd8dc'), { f: 'domo', x: 6.4, y: 4, z: 4.6, w: 6.6, d: 6.6, h: 1.2, c: '#f4f7f6' }, ma(6.4, 4, 5, 6, '#d3644a'), lu(6.4, 4, 11.2, '#ff6a52', .8), lu(2.6, 8.6, 1.6, '#ffd98a')],
+    robo: [cx(5, 5.6, 0, 8.4, 6, 4, '#d9dfe0'), { f: 'telhado', x: 5, y: 5.6, z: 4, w: 8.4, d: 6, h: 1.8, c: '#3f7f8c' }, cx(3, 8.7, 0, 2.2, .3, 2.8, '#f7bb3f'), cx(7.4, 9.1, 0, 1, .8, 1.6, '#f3efe6'), lu(7.4, 9.3, 2, '#6fe0c8', .6), tu(8.8, 2, 0, 8.8, 2, 7, .5, '#e0912a'), tu(8.8, 2, 7, 5.6, 2, 8, .4, '#e0912a')]
+  }, guarda = {};
+  const peca = tc => guarda[tc] ||= { id: 'maq-' + tc, nv: 1, tent: 1, pecas: PECAS[tc] || PECAS.computador };
+  return { PECAS, sprite: (tc, e = 5) => Forja.sprite(peca(tc), '#e4572e', e), vivo: (c, s, x, y, T, f) => Forja.vivo(c, s, x, y, T, f), mostra: (tc, e, w, h) => Forja.mostra(peca(tc), '#e4572e', e, w, h), OX: Forja.OX, OY: Forja.OY, BX: Forja.BX, ES: Forja.ES };
+})();

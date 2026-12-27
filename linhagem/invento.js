@@ -161,7 +161,7 @@ const Invento = (() => {
       else { if (i.tipo === 'obra') { if (W.mat > 15) W.mat -= .02 * custo(W, i); if (W.mat > 2.5) i.falta = 0; else if (!i.falta) { i.falta = 1; if (!i.h.some(h => h[1] === PAROU && A - h[0] < 25)) i.h.push([A, PAROU]); } } if (i.h.length > 14) i.h.splice(1, i.h.length - 14); if (A - (i.am || i.a1) > 24 && i.nv < 4 && R() < .05 + cultura(W).mud * .03) melhora(W, i); }
     }
     const D = PL.preocupa(W), k = D[0].k, u = cultura(W), par = A - (W.ultInv ?? 0); if (W.gente.length > 9 && A > 3 && par > 5 && R() < .05 + Math.max(0, D[0].d) * .1 + u.mud * .04 + Math.min(.12, par * .004)) inventar(W, null, R() < .8 ? k : D[1 + (R() * 2 | 0)].k);
-    if (W.fx?.fe) W.sopro = clamp(W.sopro + W.fx.fe * 8, 0, 100); if (W.fx?.natureza) W.caca = clamp(W.caca + W.fx.natureza * .06); recalcula(W);
+    if (W.fx?.fe) for (const p of W.gente) p.op.fe = clamp(p.op.fe + W.fx.fe * .05, -1, 1); if (W.fx?.natureza) W.caca = clamp(W.caca + W.fx.natureza * .06); recalcula(W);
   }
   function melhora(W, i) { const p = quemInventa(W, i.k); if (!p) return false; i.nv++; i.am = ano(W); i.fx = efeitos(i.bruto, W, i.q, i.nv) || i.fx; i.val = Math.min(1.25, i.val + .06); if (i.tipo === 'obra') remenda(W, i); i.h.push([ano(W), `${p.n} melhorou a ideia`]); p.feitos.push(`melhorou ${i.n}`); lembrar(W, p, `Melhorei ${i.n}`, 2); const b = predio(W, i); if (b) b.e = W.era; dizer(W, `${p.n} melhorou ${i.n}, que já tem ${ano(W) - i.a} anos.`, [p.id], 'saber', 1); recalcula(W); return true; }
   // ideias boas atravessam o mar

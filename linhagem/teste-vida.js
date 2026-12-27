@@ -1,5 +1,5 @@
 // O que se ensina passa adiante? A fé cria raiz? A voz é lembrada?  node teste-vida.js [anos] [vila.json]
-const M = require('./mundo.js'); require('./mente.js'); require('./saidas.js'); require('./invento.js'); const V = require('./vida.js'), F = +process.argv[2] || 80, arq = process.argv[3], pc = v => Math.round(v * 100) + '%';
+const M = require('./mundo.js'); require('./mente.js'); require('./saidas.js'); require('./invento.js'); const V = require('./vida.js'); require('./tecnica.js'); const F = +process.argv[2] || 80, arq = process.argv[3], pc = v => Math.round(v * 100) + '%';
 for (const modo of ['nada', 'conversa', 'ensina', 'tudo']) {
   const W = arq ? M.abrir(JSON.parse(require('fs').readFileSync(arq))) : M.novo(); if (!arq) while (M.ano(W) < 60) { M.passo(W, .25); W.ev.length = 0; }
   const pai = W.gente.filter(p => p.fil.filter(i => M.por(W, i)).length > 1 && M.idade(W, p) < 55)[0] || W.gente[0], fs = V.parentes(W, pai).filter(q => pai.fil.includes(q.id)), id = pai.id, a0 = M.ano(W); let e = null, vi = {}, trocas = 0;

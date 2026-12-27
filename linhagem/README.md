@@ -13,6 +13,9 @@ Simulação de civilização para celular, sem build nem dependências. Abra `in
 - `arte.js`: gente, retratos, praça, monumentos e ajudantes de desenho.
 - `casas.js`: arquitetura desenhada a partir do genoma de cada construção (`b.g`), que os moradores criam, herdam e copiam.
 - `forja.js`: desenha qualquer invenção a partir das peças (18 formas), com rodas, hélices, panos e fogo em movimento.
+- `vida.js`: saberes que passam de pessoa a pessoa, memória da voz, fé, pedidos, cenas e regras que nascem do vivido.
+- `tecnica.js`: a árvore de 45 tecnologias, com pré-requisitos, efeitos, construções, satélites e pedidos de quem joga.
+- `maquinas.js`: o desenho das grandes técnicas na cidade.
 - `natureza.js`: terreno, estações, plantas, bichos, barcos, veículos e clima.
 - `voz.js`: pedidos ao Claude (decisões, conversas, crônicas), cada um com seu nível, e as respostas locais quando ele não está disponível.
 - `jogo.js`: câmera, toque, folhas, som e gravação.

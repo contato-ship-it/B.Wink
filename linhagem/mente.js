@@ -13,7 +13,7 @@ const Mente = (() => {
     saude: { nome: 'Vencer a doença', curto: 'Saúde', num: W => W.gente.filter(p => p.sick).length / Math.max(1, W.gente.length), dor: v => clamp(v * 4.5), diz: v => `${pct(v)} do povo doente`, meta: 'Meta: menos de 3%', of: 'cura' },
     alegria: { nome: 'Trazer a alegria de volta', curto: 'Alegria', num: W => W.gente.reduce((a, p) => a + p.hu, 0) / Math.max(1, W.gente.length), dor: v => clamp((.68 - v) / .35), diz: v => `felicidade em ${pct(v)}`, meta: 'Meta: 68%', of: 'fe' },
     material: { nome: 'Encher o depósito', curto: 'Material', num: W => W.mat, dor: v => clamp((26 - v) / 40), diz: v => `${Math.round(v)} de material guardado`, meta: 'Meta: 26 guardados', of: 'obra' },
-    saber: { nome: 'Descobrir coisas novas', curto: 'Saber', num: W => clamp((W.era < 6 || W.tec < 3 ? M.ERAS[W.era].custo * (1 + W.tec * .12) : custoAlem(W)) / Math.max(.5, W.ritmo ?? 8), 1, 60), dor: v => clamp((v - 9) / 26), diz: v => `uma descoberta a cada ${Math.round(v)} anos`, meta: 'Meta: uma a cada 9 anos', of: 'saber' },
+    saber: { nome: 'Descobrir coisas novas', curto: 'Saber', num: W => clamp((W.era < 6 || W.tec < M.ERAS[6].tec.length ? M.ganchos.custoTec?.(W) ?? M.ERAS[W.era].custo * (1 + W.tec * .12) : custoAlem(W)) / Math.max(.5, W.ritmo ?? 8), 1, 60), dor: v => clamp((v - 9) / 26), diz: v => `uma descoberta a cada ${Math.round(v)} anos`, meta: 'Meta: uma a cada 9 anos', of: 'saber' },
     gente: { nome: 'Não deixar o povo sumir', curto: 'População', num: W => W.gente.length, dor: v => clamp((26 - v) / 22), diz: v => `${Math.round(v)} moradores`, meta: 'Meta: 26 moradores', of: 0 },
     sonho: { nome: 'Sonhar mais alto', curto: 'Futuro', num: W => W.predios.length + (W.feitas ?? W.lugares.length) * .5 + Object.values(W.tecn || {}).reduce((a, b) => a + b, 0), dor: () => .12, diz: v => `${Math.round(v)} obras e saberes de pé`, meta: 'Meta: deixar mais do que receberam', of: 0 }
   };
@@ -95,7 +95,7 @@ const Mente = (() => {
     if (ok) { m.erros = 0; if (L) { L.feitos.push(`resolveu "${PROB[p.k].curto.toLowerCase()}" com o plano de ${n}`); lembrar(W, L, `Meu plano deu certo: ${n}`, 3); } if (p.k === 'comida' && p.e === 'lavouras') W.maisCampo = Math.min(9, (W.maisCampo || 0) + 1); dizer(W, `Deu certo: ${n}. Antes, ${ant}. Agora, ${dep}.${fica ? ` ${fica}.` : ''}`, L ? [L.id] : [], 'plano', p.voz || l[0] < 2); }
     else { m.erros++; if (L) lembrar(W, L, `Meu plano não bastou: ${n}`, -2); dizer(W, `${n[0].toUpperCase() + n.slice(1)} não bastou: ${dep}. ${fica ? `${fica}, mas ` : ''}O povo vai tentar outro caminho.`.replace(', mas O', ', mas o'), L ? [L.id] : [], 'plano', p.voz); if (m.erros > 2 && W.lider && W.gente.length > 8) { m.erros = 0; const a = por(W, W.lider); M.escolheLider(W, true); const b = por(W, W.lider); if (a && b && a !== b) dizer(W, `Depois de três planos sem resultado, o povo trocou ${a.n} por ${b.n}.`, [b.id, a.id], 'lider', 1); } }
   }
-  function mods(W) { const m = mente(W), p = m.plano, o = {}; if (p) Object.assign(o, PLANOS[p.k][p.e].mod); const q = pedidoVivo(W), of = q && PROB[q.k].of; if (of) o[of] = (o[of] || 0) + .5 * q.f; if (q?.k === 'comida') o.lavoura = (o.lavoura || 0) + 1; W.mod = o; }
+  function mods(W) { const m = mente(W), p = m.plano, o = {}; if (p) Object.assign(o, PLANOS[p.k][p.e].mod); const q = pedidoVivo(W), of = q && PROB[q.k].of; if (of) o[of] = (o[of] || 0) + .5 * q.f * M.peso(); if (q?.k === 'comida') o.lavoura = (o.lavoura || 0) + 1; W.mod = o; }
   // chamado na virada de cada ano
   function anual(W) {
     const m = mente(W); if (W.gente.length < 2) return; W.ritmo = W.ritmo === undefined ? W.sabG || 6 : W.ritmo * .7 + (W.sabG || 0) * .3; W.ritmoL = (W.ritmoL ?? W.ritmo) * .94 + W.ritmo * .06; W.sabG = 0; W.folga = Math.min(1.6, .25 + tec(W, 'campo') * .1 + tec(W, 'celeiro') * .15 + (pedidoVivo(W)?.k === 'comida' ? .5 : 0)); for (const k in PROB) suave(W, k, PROB[k].num(W)); const p = m.plano, A = ano(W); if (m.pedido && A >= m.pedido.ate) m.pedido = null; if (W.mod?.festa && W.com > W.gente.length * .5 && A % 2) W.festa = 8;
@@ -103,10 +103,10 @@ const Mente = (() => {
   }
   // quem joga pede um foco: f é a força do pedido (1 vale para a ilha toda)
   function pedir(W, k, f = 1, p) {
-    if (!PROB[k]) return null; const m = mente(W), q = pedidoVivo(W), A = ano(W), s = clamp((q?.k === k ? q.f : 0) + f); if (q && q.k !== k && q.f > s) return { ok: 0, f: s }; m.pedido = { k, f: s, a: A, ate: A + 16, por: p?.id || 0 }; if (p) { p.foco = PROB[k].of ? { k: PROB[k].of, ate: A + 16 } : p.foco; if (PROB[k].of && idade(W, p) > 14) p.of = PROB[k].of; }
+    if (!PROB[k]) return null; const m = mente(W), q = pedidoVivo(W), A = ano(W), s = clamp((q?.k === k ? q.f : 0) + f); if (q && q.k !== k && q.f > s && s < .6) return { ok: 0, f: s }; m.pedido = { k, f: s, a: A, ate: A + 16, por: p?.id || 0 }; if (p) { p.foco = PROB[k].of ? { k: PROB[k].of, ate: A + 16 } : p.foco; if (PROB[k].of && idade(W, p) > 14) p.of = PROB[k].of; }
     if (s >= .6 && m.plano?.k !== k) { fechar(W, 1); m.plano = null; const o = opcoes(W, k).find(o => abrir(W, k, o.e, { voz: 1, por: p?.id })); if (!o) pensar(W); } if (s >= .6 && m.plano?.k === k) m.plano.voz = 1; mods(W); return { ok: s >= .6 ? 1 : 0, f: s, plano: m.plano };
   }
-  const pedirPoder = (W, k) => { if (W.sopro < 10) return null; W.sopro -= 10; return pedir(W, k, 1); };
+  const pedirPoder = (W, k) => pedir(W, k, 1);
   // o que uma frase pede, quando pede
   const PISTA = [['comida', /comida|fome|comer|plant|lavour|colhe|colheit|aliment|celeiro/i], ['teto', /\bcasas?\b|moradia|\bteto\b|constru/i], ['saude', /doen|saúde|saude|remédio|curar|febre/i], ['alegria', /feli[zc]|alegr|triste|festa|divers/i], ['material', /madeira|material|pedra/i], ['saber', /estud|aprend|descobr|ciência|escola|saber/i], ['gente', /filhos|crianças|popula/i]], PEDE = /foc|prioriz|precis|resolv|cuid|melhor|mais |acab|aument|invist|deve|vamos|vão|façam|faça|pens|problema|import|ajud/i;
   const ouve = t => PEDE.test(t) ? PISTA.find(([, r]) => r.test(t))?.[0] || null : null;
@@ -120,7 +120,7 @@ const Mente = (() => {
   // depois da Órbita, o preço de uma descoberta acompanha o fôlego do povo: quem estuda mais descobre mais cedo, e a conta nunca fica impossível
   const custoAlem = W => Math.round(clamp((W.ritmoL ?? W.ritmo ?? 20) * 10.5, 70, 900));
   function alem(W) {
-    if (W.bairro || W.era < 6 || W.tec < 3 || W.gente.length < 10) return; if (!W.idade) { W.idade = { n: 0, k: '', t: 0, a: ano(W), vistos: [] }; W.sab = Math.min(W.sab, custoAlem(W)); } const I = W.idade; if (W.sab >= custoAlem(W)) {
+    if (W.bairro || W.era < 6 || W.tec < M.ERAS[6].tec.length || W.gente.length < 10) return; if (!W.idade) { W.idade = { n: 0, k: '', t: 0, a: ano(W), vistos: [] }; W.sab = Math.min(W.sab, custoAlem(W)); } const I = W.idade; if (W.sab >= custoAlem(W)) {
       W.sab -= custoAlem(W); const t = preocupa(W)[0].k, ar = { comida: R() < .75 ? 'campo' : 'celeiro', teto: 'obra', material: 'obra', saude: 'cura', saber: 'saber' }[t] || pick(['campo', 'obra', 'cura', 'saber']), l = AVANCOS[ar].filter(x => !I.vistos.includes(x)), x = l.length ? pick(l) : pick(AVANCOS[ar]), p = W.gente.filter(p => W.contrib[p.id]).sort((a, b) => W.contrib[b.id] - W.contrib[a.id])[0] || por(W, W.lider) || W.gente[0];
       if (l.length) I.vistos.push(x); (W.tecn ||= {})[ar] = tec(W, ar) + 1; W.contrib[p.id] = 0; W.ultDesc = ano(W); I.t++; const f = l.length ? `inventou: ${x}` : `refez do zero: ${x}`; p.feitos.push(f.replace(':', '')); lembrar(W, p, `Inventei: ${x}`, 3); p.hu = 1; dizer(W, `${M.nomeC(W, p)} ${f}.`, [p.id], 'saber', 1); W.ev.push({ k: 'ideia', id: p.id, t: x });
     }

@@ -2,13 +2,13 @@
 const Reino = (() => {
   const no = typeof Mundo === 'undefined', M = no ? require('./mundo.js') : Mundo, V_ = no ? require('./povos.js') : Povos, Q = no ? require('./arquipelago.js') : Arq, Mt = no ? require('./mente.js') : Mente, X = V_._, { N, ANO, clamp, ano, idade, por, lembrar, dizer } = M;
   const R = Math.random, rnd = (a, b) => a + R() * (b - a), pick = a => a[R() * a.length | 0], lider = W => por(W, W.lider) || W.gente[0];
-  const PODERES = { unir: { nome: 'Assembleia das duas cidades', custo: 30, txt: 'Os dois conselhos votam se viram uma cidade só' }, marchar: { nome: 'Sonho de conquista', custo: 40, txt: 'O conselho decide se marcha para tomar a outra cidade' }, romper: { nome: 'Voltar a ser duas', custo: 35, txt: 'O bairro vota se segue por conta própria' } };
+  const PODERES = { unir: { nome: 'Assembleia das duas cidades', txt: 'Os dois conselhos votam se viram uma cidade só' }, marchar: { nome: 'Sonho de conquista', txt: 'O conselho decide se marcha para tomar a outra cidade' }, romper: { nome: 'Voltar a ser duas', txt: 'O bairro vota se segue por conta própria' } };
   function conta(A, B, P, t, big = 1) { P.log.push({ a: ano(A), t, k: 'dip' }); if (P.log.length > 60) P.log.shift(); dizer(A, t, [], 'dip', big); dizer(B, t, [], 'dip', big); }
   // metade do nome vem de cada lado
   function batizar(A, B) { const p = W => { const i = W.nome.indexOf(' '); return i < 0 ? [W.nome, ''] : [W.nome.slice(0, i), W.nome.slice(i + 1)]; }, [a, b] = p(A), [c, d] = p(B), l = [d && `${a} ${d}`, b && `${c} ${b}`].filter(n => n && n !== A.nome && n !== B.nome); return pick(l.length ? l : ['União das Marés', 'Duas Praias', 'Porto Irmão']); }
 
   // o que um lado sabe fazer, o outro passa a saber; nada se perde na soma
-  const comum = (C, O) => { if (C.era === O.era) C.tec = O.tec = Math.max(C.tec, O.tec); const t = {}; for (const k in { ...C.tecn, ...O.tecn }) t[k] = Math.max(C.tecn?.[k] || 0, O.tecn?.[k] || 0); if (Object.keys(t).length) { C.tecn = t; O.tecn = { ...t }; } };
+  const comum = (C, O) => { if (M.ganchos.herdar) { M.ganchos.herdar(C, O); M.ganchos.herdar(O, C); } else if (C.era === O.era) C.tec = O.tec = Math.max(C.tec, O.tec); const t = {}; for (const k in { ...C.tecn, ...O.tecn }) t[k] = Math.max(C.tecn?.[k] || 0, O.tecn?.[k] || 0); if (Object.keys(t).length) { C.tecn = t; O.tecn = { ...t }; } };
   // depois da Órbita, a idade é da cidade inteira
   function idades(C, O, P) { const a = P.reino; if (!C.idade && O.idade && C.era === 6) C.idade = { ...O.idade, vistos: [...O.idade.vistos] }; const I = C.idade; if (!I || O.era !== C.era) return; const s = `${I.n}.${I.t}.${I.k}`; if (a.i === s) return; a.i = s; const nova = I.k && O.idade?.k !== I.k; O.idade = { ...I, vistos: [...I.vistos] }; if (nova) { const D = Mt.IDADES[I.k]; dizer(O, `Começou a ${D[0]}. ${D[1]}`, [], 'era', 1); for (const p of O.gente) lembrar(O, p, `Vi começar a ${D[0]}`, 1.5); O.ev.push({ k: 'idade', t: D[0], x: D[1] }, { k: 'mapa' }); } }
   function unir(A, B, P, modo, cap = 0) {
@@ -67,10 +67,10 @@ const Reino = (() => {
   // um save sem o par volta a ser uma cidade sozinha
   const abrir = (A, B, P) => { const r = P.reino; A.col = r?.cap === 1 ? 1 : 0; B.col = r?.cap === 0 ? 1 : 0; delete A.bairro; delete B.bairro; if (r) (r.cap ? A : B).bairro = 1; if (!r) { delete A.rumo; delete B.rumo; } };
   function poder(A, B, P, k) {
-    const c = PODERES[k].custo; if (A.sopro < c) return 'Falta sopro.'; if (!P.contato) return 'Os dois povos ainda não se conhecem.'; const y = ano(A), cheio = 'O conselho já tem assunto demais. Espere a próxima decisão.';
+    if (!P.contato) return 'Os dois povos ainda não se conhecem.'; const y = ano(A), cheio = 'O conselho já tem assunto demais. Espere a próxima decisão.';
     if (k === 'romper') { if (!P.reino) return 'Já são duas cidades.'; const O = P.reino.cap ? A : B; if (!X.convocar(O, 'viz_romper', `Muita gente de ${O.nome} sonhou com a bandeira antiga na mesma noite.`, {}, lider(O))) return cheio; }
     else { if (P.reino) return 'Já são uma cidade só.'; if (P.guerra) return 'No meio da guerra, ninguém escuta.'; if (k === 'unir') { if (P.rel < 0) return 'As duas ainda não confiam uma na outra. Faça a amizade crescer primeiro.'; if ([A, B].some(W => W.dil?.k === 'viz_unir' || W.pauta?.some(q => q.k === 'viz_unir'))) return 'A pergunta já está na mesa.'; if (!X.convocar(A, 'viz_unir', `Na mesma noite, muita gente sonhou com uma cidade só: um celeiro, um conselho, um nome. O que ${A.nome} responde?`, { n: 1 }, lider(A))) return cheio; } else { if (y <= P.tregua) return `Há uma trégua até o ano ${P.tregua}.`; if (A.gente.length < 18) return `${A.nome} precisa de ao menos 18 pessoas para marchar.`; if (!X.convocar(A, 'viz_marchar', `Muita gente sonhou com as duas margens sob a mesma bandeira. ${B.nome} tem ${B.gente.length} pessoas e não espera por isso.`, {}, lider(A))) return cheio; } }
-    A.sopro -= c; return '';
+    return '';
   }
   return { PODERES, passo, poder, abrir, _: { unir, separar, anual, avenida } };
 })();

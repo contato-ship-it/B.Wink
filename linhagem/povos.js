@@ -157,9 +157,9 @@ const Povos = (() => {
     const y = ano(A); if (y > P.y) { const salto = y - P.y > 3 && P.y > 0; P.y = y; if (!salto) anual(A, B, P); A.viz = P.contato ? { nome: B.nome, rel: P.rel, est: estado(P) } : { nome: '' }; B.viz = P.contato ? { nome: A.nome, rel: P.rel, est: estado(P) } : { nome: '' }; }
   }
   function conversa(A, B, P, r) { const a = lider(A), b = lider(B), d = clamp(+r.rumo || 0, -1, 1) * 9; P.papo = { a: ano(A), falas: r.falas }; muda(P, d, d > 0 ? -d : -d / 2); if (P.guerra && d > 4 && R() < .35) return acabar(A, B, P, P.guerra.mor[0] < P.guerra.mor[1] ? 0 : 1); if (a && b) { lembrar(A, a, `Falei com ${b.n}, de ${B.nome}, no meio do canal`, 2); lembrar(B, b, `Falei com ${a.n}, de ${A.nome}, no meio do canal`, 2); conta(A, B, P, `${a.n} e ${b.n} conversaram num barco no meio do canal${d > 2 ? ' e saíram sorrindo' : d < -2 ? ' e saíram sem se despedir' : ''}.`, 0, [[a.id], [b.id]]); } }
-  const PODERES = { sonho: { nome: 'Sonho em comum', custo: 25, txt: 'Os dois povos sonham a mesma coisa na mesma noite' }, nevoa: { nome: 'Névoa no mar', custo: 20, txt: 'Barcos de guerra voltam para casa, e a guerra perde força' } };
+  const PODERES = { sonho: { nome: 'Sonho em comum', txt: 'Os dois povos sonham a mesma coisa na mesma noite' }, nevoa: { nome: 'Névoa no mar', txt: 'Barcos de guerra voltam para casa, e a guerra perde força' } };
   function poder(W, A, B, P, k) {
-    if (!P.contato || W.sopro < PODERES[k].custo || (k === 'nevoa' && !P.guerra)) return false; W.sopro -= PODERES[k].custo;
+    if (!P.contato || (k === 'nevoa' && !P.guerra)) return false;
     if (k === 'sonho') { muda(P, 20, -22); if (P.guerra) P.guerra.mor = P.guerra.mor.map(m => clamp(m - .12)); for (const Z of [A, B]) { M.op(Z, 'paz', .07); for (const p of adultos(Z, 10, 99)) if (R() < .5) lembrar(Z, p, 'Sonhei com alguém do outro lado do mar', 1.5); } conta(A, B, P, `Na mesma noite, ${A.nome} e ${B.nome} sonharam o mesmo sonho.`); }
     else { P.barcos = P.barcos.filter(b => b.k !== 'tropa'); P.guerra.mor = P.guerra.mor.map(m => clamp(m - .2)); conta(A, B, P, 'Uma névoa cobriu o mar por semanas. Os barcos de guerra se perderam e voltaram.'); if (Math.min(...P.guerra.mor) < .3) acabar(A, B, P, P.guerra.mor[0] < P.guerra.mor[1] ? 0 : 1); } return true;
   }

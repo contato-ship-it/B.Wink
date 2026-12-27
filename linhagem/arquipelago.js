@@ -10,7 +10,7 @@ const Arq = (() => {
     atol: { nome: 'Atol', txt: 'Um anel de areia com um lago no meio e peixe em volta.', ns: ['Anel', 'Concha', 'Água Clara', 'Coral'], com: 11, mat: 1 },
     pasto: { nome: 'Ilha de campo', txt: 'Relva aberta, boa para plantar e criar.', ns: ['Campo Alto', 'Capim', 'Vento Manso', 'Estrela'], com: 10, mat: 2 }
   };
-  const PODERES = { vento: { nome: 'Vento para o mar', custo: 15, txt: 'Leva um barco até uma terra que ninguém viu' }, chamado: { nome: 'Chamado da ilha', custo: 20, txt: 'O conselho decide na hora se manda gente para lá' }, juntar: { nome: 'Juntar as ilhas', custo: 45, txt: 'O chão do mar sobe e vira caminho' }, separar: { nome: 'Abrir o mar', custo: 35, txt: 'A água volta a passar entre as duas' } };
+  const PODERES = { vento: { nome: 'Vento para o mar', txt: 'Leva um barco até uma terra que ninguém viu' }, chamado: { nome: 'Chamado da ilha', txt: 'O conselho decide na hora se manda gente para lá' }, juntar: { nome: 'Juntar as ilhas', txt: 'O chão do mar sobe e vira caminho' }, separar: { nome: 'Abrir o mar', txt: 'A água volta a passar entre as duas' } };
 
   // ---------- as ilhas ----------
   const prende = (I, W) => { Object.defineProperty(I, 'W', { value: W, enumerable: false, writable: true, configurable: true }); W.fila ||= []; return I; };
@@ -154,12 +154,13 @@ const Arq = (() => {
     ws.forEach((W, k) => { if (W.vazia || W.era < 2 || W.gente.length < 16 || Q.jun.length > 1 || R() > .045 + (W.era > 3 ? .03 : 0)) return; const l = vizinhas(k).filter(i => pode(P, ws, k, i) && (minha(P, k, i) || k < 2 && i < 2 && P.rel > 18 && !P.guerra || (ilha(P, i) || ilha(P, k))?.livre && W.era > 3)).filter(i => i < 2 || ilha(P, i).dono !== null || W.era > 3); if (!l.length) return; const i = pick(l), L = lider(W); X.convocar(W, 'arq_istmo', `Entre ${W.nome} e ${ws[i].nome} o mar é raso. ${L.n} quer encher de pedra e areia até dar para ir a pé.`, { i }, L); });
     if (lig(P, 0, 1) && !P.reino && (P.guerra || P.rel < -45) && y - (Q.corte ?? -99) > 8 && R() < .4) { Q.corte = y; const W = A.gente.length < B.gente.length ? A : B; X.convocar(W, 'arq_cortar', `Gente armada vem pelo caminho. Querem fechar a passagem e abrir o mar de novo.`, {}); }
     for (const I of Q.ilhas) if (I.dono !== null) colonia(A, B, P, I, y);
+    for (const k of [0, 1]) M.ganchos.ligar?.([ws[k], ...Q.ilhas.filter(I => I.dono === k && !I.livre).map(I => I.W), ...(P.contato && !P.guerra && (P.comercio || P.reino) ? [ws[1 - k]] : [])]);
     for (const l of Q.lig) aPe(A, B, P, ws, l, y);
   }
   function colonia(A, B, P, I, y) {
     const W = I.W, De = I.dono ? B : A, T = TEMAS[I.tema], n = W.gente.length, k = I.id, L = lig(P, I.dono, k); if (n < 2) return; W.com += T.com * Math.min(1, n / 14); W.mat = Math.min(110, W.mat + T.mat * Math.min(1, n / 14));
     if (!I.livre) {
-      if (De.era > W.era && y - (I.eraA || 0) > 5) { M.subirEra(W); I.eraA = y; } W.tec = De.era === W.era ? Math.min(3, De.tec) : W.tec; if (De.tecn) W.tecn = { ...De.tecn }; if (De.idade?.k) W.idade = { ...De.idade, vistos: [] };
+      if (De.era > W.era && y - (I.eraA || 0) > 5) { M.subirEra(W); I.eraA = y; } if (M.ganchos.herdar) M.ganchos.herdar(De, W); else W.tec = De.era === W.era ? De.tec : W.tec; if (De.tecn) W.tecn = { ...De.tecn }; if (De.idade?.k) W.idade = { ...De.idade, vistos: [] };
       let ajuda = 0; if (W.com < n * .35 && De.com > De.gente.length * .5) { const q = Math.min(16, De.com * .18); De.com -= q; barco(P, 'carga', I.dono, k, { q }); ajuda = 1; } else if (y % 3 === 0) { const q = W.com > n * .8 ? W.com * .15 : 0, m = W.mat > 14 ? W.mat * .3 : 0; if (q + m > 2) { W.com -= q; W.mat -= m; barco(P, 'carga', k, I.dono, { q, m }); } }
       const alvo = .4 + .42 * Povos_.afim(De, W) + (L ? .2 : 0) + ajuda * .3 - n / M.teto(W) * .3 - Math.min(.2, (y - I.desde) / 600); I.leal = clamp(I.leal + (alvo - I.leal) * .1 + rnd(-.05, .05)); if (I.leal < .36 && n > 15 && y - I.desde > 30 && y - (I.quis ?? -99) > 18) { I.quis = y; X.convocar(W, 'arq_livre', `Os netos de quem veio nunca viram ${De.nome}. Perguntam por que mandam barcos para lá.`, {}); }
     } else { const alvo = .3 + .4 * Povos_.afim(De, W) + (L ? .3 : 0); I.leal = clamp(I.leal + (alvo - I.leal) * .08 + rnd(-.03, .04)); if (I.leal > .72 && y - I.livre > 24 && R() < .06) { I.livre = 0; W.col = 1; I.leal = .8; conta(P, [De, W], `${I.nome} e ${De.nome} voltaram a se chamar de um povo só.`); if (sabe(P, k)) anuncia(A, 'De volta', `${I.nome} e ${De.nome} são um povo só outra vez.`); } }
@@ -184,12 +185,12 @@ const Arq = (() => {
   }
   // ---------- quem joga ----------
   function poder(A, B, P, k, a, b) {
-    const c = PODERES[k].custo, ws = mundos(A, B, P); if (A.sopro < c) return 'Falta sopro.';
+    const ws = mundos(A, B, P);
     if (k === 'vento') { const I = P.arq.ilhas.find(I => I.id === a) || P.arq.ilhas.find(I => !sabe(P, I.id)); if (!I || I.visto[0]) return 'Todas as ilhas já foram vistas.'; achar(A, B, P, I, 0, null); }
     else if (k === 'chamado') { const I = ilha(P, a); if (I.dono !== null) return 'Já tem gente lá.'; if (P.arq.barcos.some(z => z.k === 'colonos' && z.de === 0)) return 'Um barco já está a caminho.'; if (A.gente.length < 18) return `${A.nome} precisa de ao menos 18 pessoas para dividir o povo.`; I.visto[0] ||= ano(A); A.proxD = Math.min(A.proxD, ano(A) - 4); if (!X.convocar(A, 'arq_colonia', `Muita gente sonhou com ${I.nome} na mesma noite: ${TEMAS[I.tema].nome.toLowerCase()}, sem ninguém. Quem vai?`, { i: a, n: 1 }, lider(A))) return 'O conselho já tem assunto demais. Espere a próxima decisão.'; }
     else if (k === 'juntar') { if (lig(P, a, b)) return 'Já são a mesma terra.'; const j = P.arq.jun.findIndex(j => j.a === Math.min(a, b) && j.b === Math.max(a, b)); if (j >= 0) { if (P.arq.jun[j].sopro) return 'A terra já está subindo.'; P.arq.jun.splice(j, 1); for (const i of [a, b]) for (const o of ws[i].obras.filter(o => o.tipo === 'istmo')) { o.tiles.forEach(q => ws[i].reserva.delete(q)); ws[i].obras.splice(ws[i].obras.indexOf(o), 1); } } if (!iniciarJuncao(A, B, P, a, b, 0)) return 'Não há por onde passar entre as duas.'; conta(P, juntas(P, ws, a, b), `O chão do mar começou a subir entre ${ws[a].nome} e ${ws[b].nome}.`); }
     else { if (!lig(P, a, b)) return 'O mar já passa entre as duas.'; cortar(A, B, P, a, b); conta(P, juntas(P, ws, a, b), `A água começou a voltar entre ${ws[a].nome} e ${ws[b].nome}.`); }
-    A.sopro -= c; return '';
+    return '';
   }
   const fora = (ws, i) => { const d = CEL.map(([a, b], j) => [a - CEL[i][0], b - CEL[i][1], j]); return (x, y) => { const a = Math.floor(x / N), b = Math.floor(y / N), c = d.find(q => q[0] === a && q[1] === b); return c ? ws[c[2]].T[x - a * N + (y - b * N) * N] : 0; }; };
   // a rua que chega na borda continua na vizinha
