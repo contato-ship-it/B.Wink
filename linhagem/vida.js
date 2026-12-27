@@ -2,15 +2,15 @@
 const Vida = (() => {
   const M = typeof Mundo !== 'undefined' ? Mundo : require('./mundo.js'), PL = typeof Mente !== 'undefined' ? Mente : require('./mente.js'), IV = typeof Invento !== 'undefined' ? Invento : require('./invento.js');
   const { ano, idade, por, clamp, lembrar, dizer, g, rel, mudaRel } = M, R = Math.random, pick = a => a[R() * a.length | 0], rnd = (a, b) => a + R() * (b - a), limpa = (t, n) => (typeof t === 'string' ? t : '').replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n).replace(/[.;,\s]+$/, ''), tem = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-  const adulto = (W, p) => idade(W, p) > 15, cabecas = (W, f) => W.gente.filter(f).length, frase = t => t ? t[0].toUpperCase() + t.slice(1) : t, baixa = t => t ? t[0].toLowerCase() + t.slice(1) : t;
+  const adulto = (W, p) => idade(W, p) > 15, cabecas = (W, f) => W.gente.filter(f).length, frase = t => t ? t[0].toUpperCase() + t.slice(1) : t, baixa = t => !t || /^\p{Lu}\p{L}+ (me |e eu |nasceu|cuidou |não me |se foi|foi morar|voltou|quis )/u.test(t) ? t : t[0].toLowerCase() + t.slice(1);
 
   // ---------- o que quem joga ensina ----------
   // cada área mexe num número de verdade; o ganho cresce com a parte do povo que sabe
   const AREAS = { comida: ['comida', 'campo', 'Comida'], saude: ['cura', 'cura', 'Saúde'], teto: ['obra', 'obra', 'Obras'], material: ['material', 'obra', 'Material'], saber: ['saber', 'saber', 'Saber'], alegria: ['alegria', 'fe', 'Alegria'], gente: ['filhos', 'cura', 'Família'], natureza: ['natureza', 'campo', 'Natureza'] };
   const ens = W => W.ens ||= [], sabe = (p, id) => p.sabe?.find(s => s.id === id), quantos = (W, id) => cabecas(W, p => sabe(p, id)), licao = (W, id) => ens(W).find(e => e.id === id), tu = W => W.tu ||= { fe: 0, atos: [] };
   function aprender(W, p, e, de, f = 1) { // de: a pessoa que contou, ou nada quando foi a voz
-    const s = sabe(p, e.id); if (s) { s.f = Math.min(1, Math.max(s.f, f)); return false; } (p.sabe ||= []).push({ id: e.id, f: +clamp(f, .5, 1).toFixed(2), a: ano(W), de: de?.n || '', d: de?.id || 0 }); if (p.sabe.length > 14) p.sabe.shift();
-    const h = AREAS[e.k][1]; p.hab[h] = clamp(p.hab[h] + .08 * f); lembrar(W, p, de ? `${de.n} me ensinou: ${e.t}` : `A voz me ensinou: ${e.t}`, de ? 2 : 3); return true;
+    const s = sabe(p, e.id); if (s) { s.f = Math.min(1, Math.max(s.f, f)); return false; } (p.sabe ||= []).push({ id: e.id, f: +clamp(f, .5, 1).toFixed(2), a: ano(W), de: de?.n || '', d: de?.id || 0 }); if (p.sabe.length > 24) p.sabe.shift();
+    const h = AREAS[e.k][1]; p.hab[h] = clamp(p.hab[h] + .08 * f); lembrar(W, p, de ? `${de.n} me ensinou: ${e.t}` : `A voz me ensinou: ${e.t}`, de ? 2 : 3); const l = p.mem.filter(m => m.t.includes(' me ensinou: ')); if (l.length > 4) p.mem.splice(p.mem.indexOf(l.sort((a, b) => Math.abs(a.w) - Math.abs(b.w) || a.a - b.a)[0]), 1); return true;
   }
   function ensinar(W, p, t, k) {
     t = baixa(limpa(t, 90)); if (!t || !por(W, p.id)) return null; k = tem(AREAS, k) ? k : area(t); const l = ens(W); let e = l.find(x => x.t.toLowerCase() === t.toLowerCase()); if (!e) { e = { id: W.prox++, t, k, a: ano(W), por: p.id, pn: p.n, n: 1 }; l.push(e); if (l.length > 24) { const f = l.filter(x => x !== e).sort((a, b) => quantos(W, a.id) - quantos(W, b.id))[0]; l.splice(l.indexOf(f), 1); for (const q of W.gente) if (q.sabe) q.sabe = q.sabe.filter(s => s.id !== f.id); } }
@@ -32,7 +32,7 @@ const Vida = (() => {
   function crer(W, p, f = .8) { enraiza(W, p, 'fe', f); conhece(W, p, null, 'acreditem em mim'); lembrar(W, p, 'A voz me chamou, e eu acreditei', 3); ato(W, 'fe', `${p.n} passou a acreditar e a falar de você`, .06); if (adulto(W, p)) juntar(W, 'prece', p, [p, ...parentes(W, p), ...perto(W, p, 5)], { t: `${p.n} fala da voz` }); return p.op.fe; }
   const perto = (W, p, n) => W.gente.filter(q => q !== p && idade(W, q) > 5 && !q.viaja).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y)).slice(0, n);
   function sinal(W) { // todos veem ao mesmo tempo; cada um entende do seu jeito
-    const b = W.predios[0]; let sim = 0; for (const p of W.gente) { const cre = p.op.fe > -.45 || R() < .3; conhece(W, p, null, 'um sinal no céu'); if (cre) { sim++; enraiza(W, p, 'fe', .3 + Math.max(0, p.op.fe) * .3 + p.tr.bon * .08); lembrar(W, p, 'Vi o sinal no céu, junto com todo mundo', 3); } else { enraiza(W, p, 'fe', -.3); lembrar(W, p, 'Vi uma luz no céu e procurei a explicação', 1.5); } }
+    const b = W.predios[0]; let sim = 0; for (const p of W.gente) { const cre = p.op.fe > -.45 || R() < .3; conhece(W, p, null, 'um sinal no céu'); if (cre) { sim++; enraiza(W, p, 'fe', (.3 + Math.max(0, p.op.fe) * .3 + p.tr.bon * .08) * Math.max(.75, M.peso() / 1.4)); lembrar(W, p, 'Vi o sinal no céu, junto com todo mundo', 3); } else { enraiza(W, p, 'fe', -.3); lembrar(W, p, 'Vi uma luz no céu e procurei a explicação', 1.5); } }
     ato(W, 'sinal', 'Acendeu um sinal no céu, e o povo inteiro viu', .22); lenda(W, 'Uma luz desceu do céu, e ninguém na ilha dormiu', 'sinal'); if (b) juntar(W, 'prece', { x: b.x + 1, y: b.y + 2, n: '' }, W.gente.filter(p => p.op.fe > -.2), { t: 'O povo olha para o céu' }); W.ev.push({ k: 'sinal' }); dizer(W, `Uma luz desceu sobre a praça. ${sim} de ${W.gente.length} pessoas viram nela um sinal.`, [], 'cura', 1); return sim;
   }
 

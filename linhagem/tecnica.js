@@ -49,13 +49,26 @@ const Tecnica = (() => {
     celular: ['celular', 6, ['rede', 'solar'], { alegria: .03 }, 'Família separada pelo mar conversa todo dia', /celular|smartphone/],
     mapa: ['mapa vivo', 6, ['satelite', 'foguete'], { material: .03 }, 'Cada pessoa sabe onde está e como chegar', /\bgps\b|mapa vivo|geolocal/],
     ia: ['mente artificial', 6, ['servidor', 'robo'], { saber: .05 }, 'Uma pergunta que ninguém respondia ganha resposta', /inteligencia artificial|mente artificial|machine learning|maquina que pensa/],
-    estacao: ['estação orbital', 6, ['foguete', 'ia'], { saber: .02, alegria: .03 }, 'Tem gente da ilha morando no céu', /estacao (orbital|espacial)|morar no espaco/]
+    estacao: ['estação orbital', 6, ['foguete', 'ia'], { saber: .02, alegria: .03 }, 'Tem gente da ilha morando no céu', /estacao (orbital|espacial)|morar no espaco/],
+    // o segundo anel: o que só existe porque já há quem more no céu e máquina que pensa
+    museu: ['museu das vozes', 6, ['arquivo', 'ia'], { alegria: .04 }, 'Quem morreu ainda responde quando uma criança pergunta', /museu|preservar a memoria/, 'Museu das vozes'],
+    gene: ['terapia dos genes', 6, ['antibiotico', 'ia'], { cura: .05 }, 'A doença que vinha dos avós parou nesta geração', /\bgenes?\b|genetic|\bdna\b/],
+    cofre: ['cofre de sementes', 6, ['gene', 'arquivo'], { natureza: .06, guarda: .03 }, 'O que a ilha já perdeu pode voltar a nascer', /(cofre|banco) de sementes|especies? extint/, 'Cofre de sementes'],
+    marrefeito: ['mar refeito', 6, ['cofre', 'satelite'], { comida: .03, natureza: .04 }, 'O recife voltou, e os peixes passam perto da praia', /recife|\bcorais\b|limpar o mar|mar refeito/],
+    golfinho: ['língua dos golfinhos', 6, ['ia', 'mapa'], { natureza: .04, paz: .03 }, 'Eles tinham nome. Agora se sabe qual', /golfinho|falar com (os )?(bichos|animais)/],
+    fusao: ['fusão', 6, ['ia', 'solar'], { material: .05, natureza: .04 }, 'Uma estrela pequena acende a cidade inteira', /\bfusao\b(?! (de|das|dos|entre|com)\b)|energia infinita/, 'Casa da estrela'],
+    sonda: ['sonda', 6, ['foguete', 'ia'], { saber: .04 }, 'Uma máquina foi aonde ninguém volta, e manda notícia', /\bsondas?\b|outros planetas|\bmarte\b/],
+    horta: ['horta no espaço', 6, ['estacao', 'cofre'], { comida: .03 }, 'A primeira folha que nasceu sem chão', /horta no espaco|plantar no espaco/],
+    lua: ['base na Lua', 6, ['estacao', 'fusao', 'robo'], { material: .05 }, 'De noite dá para ver a luz acesa lá', /base (na|da) lua|morar na lua|colonia na lua/],
+    elevador: ['elevador do céu', 6, ['lua', 'gene'], { material: .03, alegria: .02 }, 'Subir ao espaço leva uma manhã', /elevador (espacial|orbital|(do|ao|para o|ate o) (ceu|espaco))/, 'Elevador do céu'],
+    cidadeceu: ['cidade no céu', 6, ['elevador', 'horta'], { alegria: .04, saber: .02 }, 'Já nasce gente que nunca pisou na praia', /cidade (no|do) (ceu|espaco)|colonia (no|do) espaco|colonizar o espaco/],
+    resposta: ['a resposta', 6, ['sonda', 'golfinho', 'cidadeceu'], { saber: .05, paz: .03 }, 'Muito longe, alguém acendeu uma fogueira de volta', /extraterrestre|alienigena|outras civilizacoes|vida fora/]
   };
   const IDS = Object.keys(T), daEra = e => IDS.filter(i => T[i][1] === e), nome = i => T[i][0], obra = i => T[i][6], ANTIGAS = [['fogo', 'cesta', 'conto'], ['semente', 'barro', 'calendario'], ['metal', 'roda', 'escrita'], ['moinho', 'vidro', 'imprensa'], ['vapor', 'ferrovia', 'vacina'], ['eletrica', 'radio', 'antibiotico'], ['computador', 'solar', 'foguete']];
   ERAS.forEach((E, e) => { E.tec = daEra(e).map(nome); }); M.PREDIOS.maquina = ['Máquina', 10];
 
   // ---------- o que o povo sabe ----------
-  const sei = W => (W.sei || abriu(W), W.sei), tem = (W, i) => !!sei(W)[i], conta = W => { W.tec = daEra(W.era).filter(i => W.sei[i]).length; return W.tec; }, predio = (W, i) => W.predios.find(b => b.k === 'maquina' && b.tc === i), viva = (W, i) => tem(W, i) && (!obra(i) || (predio(W, i)?.ok ?? 0) >= 1), todas = W => IDS.filter(i => T[i][1] <= W.era).every(i => tem(W, i)), noCeu = W => !!W.orb?.length;
+  const sei = W => (W.sei || abriu(W), W.sei), tem = (W, i) => !!sei(W)[i], conta = W => { W.tec = daEra(W.era).filter(i => W.sei[i]).length; return W.tec; }, predio = (W, i) => W.predios.find(b => b.k === 'maquina' && b.tc === i), LIGADA = new Set(['telegrafo', 'eletrica', 'telefone', 'radio', 'transistor', 'computador', 'solar', 'arquivo', 'rede', 'servidor', 'satelite', 'robo', 'celular', 'mapa', 'ia', 'museu', 'sonda', 'elevador']), viva = (W, i) => tem(W, i) && !(W.apag && LIGADA.has(i)) && (!obra(i) || (predio(W, i)?.ok ?? 0) >= 1), todas = W => IDS.filter(i => T[i][1] <= W.era).every(i => tem(W, i)), noCeu = W => !!W.orb?.length;
   // uma ilha de antes desta árvore: o que ela já fez continua feito, e o que pulou vira pergunta
   function abriu(W) {
     if (W.sei) return conta(W); W.sei = {}; const antigo = W.tec || 0, A = ano(W), sabe = i => { if (!W.sei[i]) W.sei[i] = { a: 0, p: '' }; }; for (const i of IDS) if (T[i][1] < W.era) sabe(i); for (const i of ANTIGAS[W.era].slice(0, antigo)) { sabe(i); if (W.era < 6) for (const j of falta(W, i)) sabe(j); }
@@ -64,10 +77,13 @@ const Tecnica = (() => {
   // tudo que ainda precisa nascer antes de uma técnica, na ordem
   function falta(W, i, junto) { const o = [], vai = j => { if (W.sei?.[j] || o.includes(j)) return; for (const k of T[j][2]) vai(k); if (j !== i || junto) o.push(j); }; for (const k of T[i][2]) vai(k); if (junto && !W.sei?.[i] && !o.includes(i)) o.push(i); return o; }
   const pode = (W, i) => T[i][1] <= W.era && !tem(W, i) && T[i][2].every(j => tem(W, j)), lacuna = (W, i) => T[i][1] < W.era || W.lac?.includes(i), alvos = W => W.alvos ||= [], sorte = (W, i) => ((W.seed || 1) * 31 + IDS.indexOf(i) * 977) % 100 / 100;
+  const MARCA = { 2: 'metal', 4: 'vapor', 5: 'eletrica' }; // a técnica que dá nome à era nasce com ela
+  const quem = W => W.gente.filter(p => W.contrib[p.id]).sort((a, b) => W.contrib[b.id] - W.contrib[a.id])[0] || por(W, W.lider) || W.gente[0];
   function proxima(W) { // o pedido de quem joga puxa a fila; sem pedido, cada ilha segue a própria ordem
-    const l = IDS.filter(i => pode(W, i)); if (!l.length) return null; for (const a of alvos(W)) { const c = falta(W, a.id, 1).find(i => l.includes(i)); if (c) return c; } return l.sort((a, b) => lacuna(W, b) - lacuna(W, a) || IDS.indexOf(a) + sorte(W, a) * 3 - IDS.indexOf(b) - sorte(W, b) * 3)[0];
+    const l = IDS.filter(i => pode(W, i)); if (!l.length) return null; const m = MARCA[W.era]; for (const a of [...alvos(W), ...(m && !tem(W, m) ? [{ id: m }] : [])]) { const c = falta(W, a.id, 1).find(i => l.includes(i)); if (c) return c; } return l.sort((a, b) => lacuna(W, b) - lacuna(W, a) || IDS.indexOf(a) + sorte(W, a) * 3 - IDS.indexOf(b) - sorte(W, b) * 3)[0];
   }
-  function custo(W, i = proxima(W)) { if (!i) return ERAS[W.era].custo; const e = T[i][1], n = daEra(e).length, u = e < 6 ? ERAS[e].custo * 3.4 / n : clamp((W.ritmoL ?? 20) * 6, 110, 700); return u * (.85 + .3 * daEra(e).filter(j => sei(W)[j]).length / n) * (lacuna(W, i) ? .35 : 1); }
+  const ANEL = new Set(['museu', 'gene', 'cofre', 'marrefeito', 'golfinho', 'fusao', 'sonda', 'horta', 'lua', 'elevador', 'cidadeceu', 'resposta']); // cada passo do segundo anel custa mais que o anterior
+  function custo(W, i = proxima(W)) { if (!i) return ERAS[W.era].custo; const e = T[i][1], n = daEra(e).length, u = e < 6 ? ERAS[e].custo * 3.4 / n : clamp((W.ritmoL ?? 20) * 6, 110, 700); return u * (.85 + .3 * daEra(e).filter(j => sei(W)[j]).length / n) * (lacuna(W, i) ? .35 : 1) * (ANEL.has(i) ? 1.5 + .12 * [...ANEL].filter(j => sei(W)[j]).length : 1); }
   // quantos anos até lá, no ritmo de hoje
   function anos(W, i) { const l = falta(W, i, 1), r = Math.max(.8, W.ritmo ?? 6) * (1 + forca(W) * .5); let s = 0; for (const j of l) s += custo(W, j); return Math.max(1, l.length, Math.round((s - W.sab) / r)); }
   const tempo = a => a > 1 ? `uns ${a} anos` : 'um ano';
@@ -76,8 +92,10 @@ const Tecnica = (() => {
   const forca = () => M.peso(), semA = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   // qual técnica um texto livre pede; o que ainda não existe vem primeiro
   function acha(W, t) { if (/\bIA\b/.test(t || '')) return 'ia'; const s = semA(t), l = IDS.filter(i => T[i][5].test(s)); if (/\brobo/.test(s) && !l.includes('robo')) l.push('robo'); return l.filter(i => !tem(W, i)).sort((a, b) => IDS.indexOf(b) - IDS.indexOf(a))[0] || l.at(-1) || null; }
+  // todas as técnicas citadas numa frase, sem as que já vêm no caminho de outra
+  function citadas(W, t) { const s = semA(t).trim(), l = IDS.filter(i => T[i][5].test(s) || s === semA(nome(i))); if (/\bIA\b/.test(t || '') || /\bia\b(?= (que|para)|$)/.test(s) && /cri|quer|fa[cz]/.test(s)) l.push('ia'); if (/\brobo/.test(s) && !l.includes('robo')) l.push('robo'); return [...new Set(l)].filter(i => !l.some(j => j !== i && !tem(W, j) && falta(W, j).includes(i))); }
   function pedir(W, i, p, peso = 1) { // peso: quanto quem ouviu consegue mover o povo
-    if (!T[i] || W.vazia) return null; if (tem(W, i)) return { ja: 1, id: i, nome: nome(i) }; const l = falta(W, i, 1), A = ano(W), ja = alvos(W).find(a => a.id === i); W.alvos = [ja || { id: i, a: A, p: p?.id || 0, pn: p?.n || '' }, ...alvos(W).filter(a => a.id !== i)].slice(0, 3); W.cus = 0; const n = proxima(W); if (n) W.sab += custo(W, n) * clamp(.4 * forca(W) * peso, .1, 1.2);
+    if (!T[i] || W.vazia) return null; if (tem(W, i)) return { ja: 1, id: i, nome: nome(i) }; const l = falta(W, i, 1), A = ano(W), ja = alvos(W).find(a => a.id === i); W.alvos = [ja || { id: i, a: A, p: p?.id || 0, pn: p?.n || '' }, ...alvos(W).filter(a => a.id !== i)].slice(0, 5); W.cus = 0; const n = proxima(W); if (n) W.sab += custo(W, n) * clamp(.4 * forca(W) * peso, .1, 1.2);
     if (p) { lembrar(W, p, `A voz me falou de ${nome(i)}`, 3); if (idade(W, p) > 14 && p.id !== W.lider) p.of = 'saber'; p.foco = { k: 'saber', ate: A + 14 }; } V.ato(W, 'pedido', `Pediu ao povo: ${nome(i)}`, .02); soma(W); return { id: i, nome: nome(i), passos: l.map(nome), anos: anos(W, i), prox: n && nome(n) };
   }
   const largar = (W, i) => { W.alvos = alvos(W).filter(a => a.id !== i); };
@@ -86,11 +104,13 @@ const Tecnica = (() => {
 
   // ---------- descobrir ----------
   function descobertas(W) {
-    if (W.col || W.vazia || W.sab < W.cus) return true; abriu(W); const n = daEra(W.era).length; if (W.era < 6 && W.gente.length >= 10 && (W.tec >= n || W.tec >= Math.ceil(n * .6) && alvos(W).some(a => T[a.id][1] > W.era && !falta(W, a.id, 1).some(i => T[i][1] <= W.era)))) { const l = daEra(W.era).filter(i => !tem(W, i)); if (l.length) W.lac = [...(W.lac || []), ...l]; const s = W.sab; M.subirEra(W); W.sab = Math.min(s, custo(W) * .3); conta(W); return true; }
-    const i = proxima(W); if (!i) { W.cus = 1e9; return true; } const c = custo(W, i); if (W.sab < c || W.ultDesc === ano(W)) { W.cus = W.sab < c ? c : 0; return true; } W.cus = 0; W.sab -= c; const q = W.gente.filter(p => W.contrib[p.id]).sort((a, b) => W.contrib[b.id] - W.contrib[a.id])[0] || por(W, W.lider) || W.gente[0]; if (q) { W.contrib[q.id] = (W.contrib[q.id] || 0) * .25; descobre(W, i, q); } return true;
+    if (W.col || W.vazia || W.sab < W.cus) return true; abriu(W); const n = daEra(W.era).length; if (W.era < 6 && W.gente.length >= 10 && (W.tec >= n || W.tec >= Math.ceil(n * .6) && alvos(W).some(a => T[a.id][1] > W.era && !falta(W, a.id, 1).some(i => T[i][1] <= W.era)))) { const l = daEra(W.era).filter(i => !tem(W, i)); if (l.length) W.lac = [...(W.lac || []), ...l]; const s = W.sab; M.subirEra(W); W.sab = Math.min(s, custo(W) * .3); conta(W); const m = MARCA[W.era]; if (m && !tem(W, m) && !falta(W, m).length) { W.sab = 0; descobre(W, m, quem(W)); } return true; }
+    const i = proxima(W); if (!i) { W.cus = 1e9; return true; } const c = custo(W, i); if (W.sab < c || W.ultDesc === ano(W)) { W.cus = W.sab < c ? c : 0; return true; } W.cus = 0; W.sab -= c; const q = quem(W); if (q) { W.contrib[q.id] = (W.contrib[q.id] || 0) * .25; descobre(W, i, q); } return true;
   }
+  // o que só vale depois de subir ao céu fala do chão até lá
+  const CHAO = { satelite: 'Está pronto, mas ainda no chão, à espera de um foguete que leve', mapa: 'Só falta um satélite no céu para dizer onde cada um está', estacao: 'O projeto está na parede: um dia alguém da ilha vai morar no céu' }, serve = (W, i) => tem(W, i) && CHAO[i] && !(i === 'estacao' ? W.orb?.some(s => s.k === 'estacao') : noCeu(W)) ? CHAO[i] : T[i][4];
   function descobre(W, i, q) {
-    const A = ano(W), a = alvos(W).find(x => x.id === i), t = nome(i); W.sei[i] = { a: A, p: q?.n || '' }; if (W.lac) W.lac = W.lac.filter(x => x !== i); W.ultDesc = A; conta(W); if (q) { q.feitos.push(`descobriu ${t}`); lembrar(W, q, `Descobri ${t}`, 3); q.hu = 1; if (q.so === 'descobrir') M.sonho(W, q); } dizer(W, `${q ? M.nomeC(W, q) : 'O povo'} descobriu: ${t}. ${T[i][4]}.`, q ? [q.id] : [], 'saber', 1); W.ev.push({ k: 'ideia', id: q?.id || 0, t }, { k: 'tecnica', t: i, voz: a ? 1 : 0 });
+    const A = ano(W), a = alvos(W).find(x => x.id === i), t = nome(i); W.sei[i] = { a: A, p: q?.n || '' }; if (W.lac) W.lac = W.lac.filter(x => x !== i); W.ultDesc = A; if (W.idade) W.idade.t++; conta(W); if (q) { q.feitos.push(`descobriu ${t}`); lembrar(W, q, `Descobri ${t}`, 3); q.hu = 1; if (q.so === 'descobrir') M.sonho(W, q); } dizer(W, `${q ? M.nomeC(W, q) : 'O povo'} descobriu: ${t}. ${serve(W, i)}.`, q ? [q.id] : [], 'saber', 1); W.ev.push({ k: 'ideia', id: q?.id || 0, t }, { k: 'tecnica', t: i, voz: a ? 1 : 0 });
     if (a) { W.alvos = alvos(W).filter(x => x !== a); const p = por(W, a.p); V.ato(W, 'tecnica', `Pediu ${t}, e em ${Math.max(1, A - a.a)} anos o povo conseguiu`, .06); if (p) lembrar(W, p, `O que a voz pediu existe: ${t}`, 3); V.lenda(W, `A voz falou de ${t} quando ninguém sabia o que era, e o povo fez`, 'tecnica'); if (q) V.cena(W, q, `Conseguimos: ${t}`, p && p !== q ? `${p.n} ouviu o seu pedido no ano ${a.a}. ${q.n} terminou o trabalho.` : `Você pediu no ano ${a.a}. Está aqui.`); } constroi(W); soma(W);
   }
 
@@ -101,10 +121,10 @@ const Tecnica = (() => {
   }
   // o satélite só serve depois de subir; o foguete só sobe com alguém para ouvir
   function lanca(W) {
-    const b = W.predios.find(b => b.k === 'marco' && b.e === 6 && b.ok >= 1), A = ano(W), o = W.orb ||= []; if (!b || !tem(W, 'foguete') || !viva(W, 'satelite') || o.length >= 7 || o.length && A - o.at(-1).a < 14) return; const est = tem(W, 'estacao') && !o.some(s => s.k === 'estacao'), n = o.filter(s => s.k !== 'estacao').length + 1; o.push({ a: A, k: est ? 'estacao' : 'satelite' }); const p = W.gente.filter(p => p.of === 'saber')[0] || por(W, W.lider) || W.gente[0], t = est ? 'A estação orbital subiu em partes, e alguém da ilha acendeu a luz lá de dentro.' : n === 1 ? `O foguete levou o primeiro satélite de ${W.nome}. Aqui embaixo, a estação ouviu: um bipe, depois outro.` : `O ${n}º satélite entrou em órbita.`; dizer(W, t, [p.id], 'era', n === 1 || est ? 1 : 0); W.ev.push({ k: 'lanca', x: b.x + 1, y: b.y + 1, n, est: est ? 1 : 0 }); if (n === 1) { V.lenda(W, `Na noite do satélite, ${W.nome} inteira ficou olhando para cima`, 'satelite'); W.festa = Math.max(W.festa, 6); } for (const q of W.gente) if (n === 1 || est) lembrar(W, q, est ? 'Vi a estação passar no céu' : 'Vi o satélite subir', 2); soma(W);
+    const b = W.predios.find(b => b.k === 'marco' && b.e === 6 && b.ok >= 1), A = ano(W), o = W.orb ||= []; { const v = o.findIndex(s => s.k !== 'estacao' && A - s.a > 48); if (v >= 0) { o.splice(v, 1); dizer(W, 'Um satélite velho riscou a noite e caiu no mar. As crianças fizeram um pedido.', [], 'era'); } } W.lan = W.lan ?? o.filter(s => s.k !== 'estacao').length; if (!b || !tem(W, 'foguete') || !viva(W, 'satelite') || o.length >= 7 || o.length && A - o.at(-1).a < 14) return; const est = tem(W, 'estacao') && o.length > 0 && !o.some(s => s.k === 'estacao'), n = est ? W.lan + 1 : ++W.lan; o.push({ a: A, k: est ? 'estacao' : 'satelite' }); const p = W.gente.filter(p => p.of === 'saber')[0] || por(W, W.lider) || W.gente[0], t = est ? 'A estação orbital subiu em partes, e alguém da ilha acendeu a luz lá de dentro.' : n === 1 ? `O foguete levou o primeiro satélite de ${W.nome}. Aqui embaixo, a estação ouviu: um bipe, depois outro.` : `O ${n}º satélite entrou em órbita.`; dizer(W, t, [p.id], 'era', n === 1 || est ? 1 : 0); W.ev.push({ k: 'lanca', x: b.x + 1, y: b.y + 1, n, est: est ? 1 : 0 }); if (n === 1) { V.lenda(W, `Na noite do satélite, ${W.nome} inteira ficou olhando para cima`, 'satelite'); W.festa = Math.max(W.festa, 6); } for (const q of W.gente) if (n === 1 || est) lembrar(W, q, est ? 'Vi a estação passar no céu' : 'Vi o satélite subir', 2); soma(W);
   }
   // tudo isso vira número na simulação
-  function soma(W) { const o = {}; for (const i of IDS) if (W.sei?.[i]) { const v = i === 'satelite' ? noCeu(W) ? 1 : .2 : viva(W, i) || !mora(W, i) ? 1 : .4; for (const k in T[i][3]) o[k] = (o[k] || 0) + T[i][3][k] * v; } for (const k in o) o[k] = +(.32 * Math.tanh(o[k] / .32)).toFixed(3); W.tcx = o; return o; }
+  function soma(W) { const o = {}; for (const i of IDS) if (W.sei?.[i]) { const v = W.apag && LIGADA.has(i) ? .1 : i === 'satelite' ? noCeu(W) ? 1 : .2 : viva(W, i) || !mora(W, i) ? 1 : .4; for (const k in T[i][3]) o[k] = (o[k] || 0) + T[i][3][k] * v; } for (const k in o) o[k] = +(.32 * Math.tanh(o[k] / .32)).toFixed(3); W.tcx = o; return o; }
 
   // ---------- a virada do ano ----------
   // [técnica, chance por ano de alguém aprender sozinho, quem ensinou]
@@ -115,8 +135,8 @@ const Tecnica = (() => {
     if (viva(W, 'arquivo')) for (const e of V.ens(W)) if (!V.quantos(W, e.id)) { const l = W.gente.filter(p => idade(W, p) > 9), p = l.length && pick(l); if (p) { V.aprender(W, p, e, { n: 'O arquivo', id: 0 }, .9); dizer(W, `Ninguém mais sabia ${e.t}. ${p.n} achou no arquivo e voltou a ensinar.`, [p.id], 'saber', 1); } }
     { const f = viva(W, 'robo') ? .3 : tem(W, 'motor') ? .16 : tem(W, 'vapor') ? .08 : 0; if (f) for (const b of W.predios) if (b.ok > 0 && b.ok < 1) b.ok = Math.min(.98, b.ok + f); } // máquina adianta a obra; o último prego é de gente
     if (viva(W, 'ia') && !W.col) W.sab += (W.ritmo ?? 6) * .15;
-    if (tem(W, 'telefone') || viva(W, 'rede')) for (let i = 0; i < 6; i++) { const p = pick(W.gente), q = p && W.gente.find(q => q !== p && (p.fil.includes(q.id) || q.fil.includes(p.id) || q.id === p.par)); if (q) { mudaRel(p, q, 3); mudaRel(q, p, 3); p.amor = clamp(p.amor - .3); } }
-    if (noCeu(W) && W.seca > 1 && W.vista !== A) { W.vista = A; W.seca = Math.min(W.seca, 1); W.com += W.gente.length * .6; dizer(W, 'O satélite viu a seca vindo. O povo encheu o celeiro antes, e o ano ruim passou leve.', [], 'seca', 1); }
+    if (tem(W, 'telefone') && !W.apag || viva(W, 'rede')) for (let i = 0; i < 6; i++) { const p = pick(W.gente), q = p && W.gente.find(q => q !== p && (p.fil.includes(q.id) || q.fil.includes(p.id) || q.id === p.par)); if (q) { mudaRel(p, q, 3); mudaRel(q, p, 3); p.amor = clamp(p.amor - .3); } }
+    if (noCeu(W) && !W.apag && W.seca > 1 && W.vista !== A) { W.vista = A; W.seca = Math.min(W.seca, 1); W.com += W.gente.length * .6; dizer(W, pick(['O satélite viu a seca vindo. O povo encheu o celeiro antes, e o ano ruim passou leve.', 'A imagem do céu mostrou a mancha seca chegando. A colheita foi antecipada.', 'O aviso da seca veio de cima, dois meses antes. A água foi guardada, e ninguém passou sede.']), [], 'seca', 1); }
     constroi(W); lanca(W); soma(W);
   }
   // servidores ligam as ilhas: o que uma sabe, a outra lê
@@ -125,10 +145,10 @@ const Tecnica = (() => {
   function herdar(De, Pa) { abriu(De); Pa.sei = { ...Pa.sei }; for (const i in De.sei) if (T[i][1] <= Pa.era && !Pa.sei[i]) Pa.sei[i] = { ...De.sei[i] }; conta(Pa); if (noCeu(De)) Pa.orb = De.orb; soma(Pa); }
 
   // ---------- para mostrar ----------
-  const arvore = W => ERAS.map((E, e) => ({ e, nome: E.nome, l: daEra(e).map(i => ({ id: i, nome: nome(i), t: T[i][4], tem: tem(W, i), a: W.sei[i]?.a, p: W.sei[i]?.p, pode: pode(W, i), alvo: alvos(W).some(a => a.id === i), falta: T[i][2].filter(j => !tem(W, j)).map(nome), de: T[i][2], obra: obra(i) || '', viva: viva(W, i) })) }));
+  const arvore = W => ERAS.map((E, e) => ({ e, nome: E.nome, l: daEra(e).map(i => ({ id: i, nome: nome(i), t: serve(W, i), tem: tem(W, i), a: W.sei[i]?.a, p: W.sei[i]?.p, pode: pode(W, i), alvo: alvos(W).some(a => a.id === i), falta: T[i][2].filter(j => !tem(W, j)).map(nome), de: T[i][2], obra: obra(i) || '', viva: viva(W, i) })) }));
   const resumo = W => { const l = IDS.filter(i => tem(W, i)), n = IDS.filter(i => pode(W, i)); return `Técnicas que o povo domina: ${l.slice(-16).map(nome).join(', ')}.${n.length ? ` Ao alcance: ${n.slice(0, 5).map(nome).join(', ')}.` : ''}${alvos(W).length ? ` A Voz pediu: ${alvos(W).map(a => nome(a.id)).join(', ')}.` : ''}${W.orb?.length ? ` No céu: ${W.orb.length} em órbita.` : ''}`; }, naoTem = W => IDS.filter(i => !tem(W, i)).slice(0, 14).map(nome).join(', ');
 
-  const G = M.ganchos, antes = G.ano; G.abriu = abriu; G.descobertas = descobertas; G.custoTec = custo; G.herdar = herdar; G.ligar = ligar; G.foguete = W => (abriu(W), tem(W, 'foguete')); G.ano = W => { W.cus = 0; antes?.(W); anual(W); };
-  return { T, IDS, nome, tem, viva, noCeu, falta, proxima, custo, anos, tempo, acha, pedir, largar, diz, descobertas, descobre, constroi, lanca, soma, anual, ligar, herdar, arvore, resumo, naoTem, abriu, predio, alvos, forca, daEra };
+  const G = M.ganchos, antes = G.ano; G.temEstacao = W => tem(W, 'estacao'); G.faltaTec = W => IDS.some(i => pode(W, i)); G.abriu = abriu; G.descobertas = descobertas; G.custoTec = custo; G.herdar = herdar; G.ligar = ligar; G.foguete = W => (abriu(W), tem(W, 'foguete')); G.ano = W => { W.cus = 0; antes?.(W); anual(W); };
+  return { T, IDS, LIGADA, nome, tem, viva, noCeu, falta, proxima, custo, anos, tempo, acha, citadas, pedir, largar, diz, descobertas, descobre, constroi, lanca, soma, anual, ligar, herdar, arvore, resumo, naoTem, abriu, predio, alvos, forca, daEra };
 })();
 if (typeof module !== 'undefined') module.exports = Tecnica;
