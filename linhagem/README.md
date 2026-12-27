@@ -19,6 +19,8 @@ Simulação de civilização para celular, sem build nem dependências. Abra `in
 - `maquinas.js`: o desenho das grandes técnicas na cidade.
 - `natureza.js`: terreno, estações, plantas, bichos, barcos, veículos e clima.
 - `voz.js`: pedidos ao Claude (decisões, conversas, crônicas), cada um com seu nível, e as respostas locais quando ele não está disponível.
+- `icones.js`: os ícones entalhados e as cordas da interface.
+- `rosto.js`: os retratos entalhados e a trama de cada família.
 - `jogo.js`: câmera, toque, folhas, som e gravação.
 - `teste.js`: simula um povo no Node: `node teste.js [povos] [anos]`.
 - `teste-ilhas.js`: simula o arquipélago todo, com as uniões: `node teste-ilhas.js [partidas] [anos]`.
