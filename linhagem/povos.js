@@ -1,7 +1,7 @@
 // Dois povos, o mesmo cérebro. Aqui mora só o que acontece entre eles: barcos, tratos, amores e guerras.
 const Povos = (() => {
   const M = typeof Mundo !== 'undefined' ? Mundo : require('./mundo.js'), { N, ANO, clamp, ano, idade, por, cultura, lembrar, dizer, g } = M, R = Math.random, rnd = (a, b) => a + R() * (b - a), pick = a => a[R() * a.length | 0];
-  const MAR = [2450, -700], CASA = { y: 0, contato: 0, rel: 0, rancor: 0, comercio: 0, alianca: 0, tregua: 0, guerra: null, tributo: null, casais: 0, lacos: 0, humor: 0, amorY: -99, barcos: [], log: [], prox: 0, uniao: 0, n: 1 };
+  const MAR = [1408, -704], CASA = { y: 0, contato: 0, rel: 0, rancor: 0, comercio: 0, alianca: 0, tregua: 0, guerra: null, tributo: null, casais: 0, lacos: 0, humor: 0, amorY: -99, barcos: [], log: [], prox: 0, uniao: 0, n: 1 };
   const novo = () => JSON.parse(JSON.stringify(CASA)), adultos = (W, a = 18, b = 55) => W.gente.filter(p => idade(W, p) >= a && idade(W, p) <= b), lider = W => por(W, W.lider) || W.gente[0], falta = W => W.com < W.gente.length * .3, sobra = W => W.com > W.gente.length * .9;
 
   // o vizinho nasce na mesma época, com outros valores e outro jeito de construir
@@ -11,7 +11,7 @@ const Povos = (() => {
     B.nat = [...A.nat].sort(() => R() - .5).slice(0, 1).concat(Object.keys(M.BICHOS).filter(k => k !== 'peixe' && !A.nat.includes(k)).sort(() => R() - .5).slice(0, 4)); B.rival = 1; B.alma = d; return B;
   }
   const afim = (A, B) => { const a = cultura(A), b = cultura(B); let d = 0; for (const k in a) d += Math.abs(a[k] - b[k]); return 1 - d / 4 * 1.7; };
-  const estado = P => !P.contato ? 'desconhecidos' : P.guerra ? 'em guerra' : P.uniao ? 'um só povo' : P.alianca ? 'aliança' : P.rel > 45 ? 'amizade' : P.rel < -40 ? 'inimizade' : P.comercio ? 'comércio' : P.rel < -12 ? 'tensão' : 'paz';
+  const estado = P => !P.contato ? 'desconhecidos' : P.guerra ? 'em guerra' : P.reino ? 'uma só cidade' : P.uniao ? 'um só povo' : P.alianca ? 'aliança' : P.rel > 45 ? 'amizade' : P.rel < -40 ? 'inimizade' : P.comercio ? 'comércio' : P.rel < -12 ? 'tensão' : 'paz';
   function nota(P, W, t, k = 'dip') { P.log.push({ a: ano(W), t, k }); if (P.log.length > 60) P.log.shift(); }
   // o mesmo fato entra na história das duas ilhas
   function conta(A, B, P, t, big = 1, ids = [[], []]) { nota(P, A, t); dizer(A, t, ids[0], 'dip', big); dizer(B, t, ids[1], 'dip', big); }
@@ -19,7 +19,7 @@ const Povos = (() => {
 
   // ---------- gente que atravessa ----------
   function praia(W, lado) { // lado 0: a ilha de casa olha para o alto da tela; 1: o vizinho olha para baixo
-    const [mx, my] = lado ? [-MAR[0], -MAR[1]] : MAR, du = mx / 32 + my / 16, dv = my / 16 - mx / 32, l = []; for (let q = 0; q < N * N; q++) if ((W.T[q] === 1 || W.T[q] === 8) && !W.oc[q]) l.push([(q % N - 21) * du + ((q / N | 0) - 21) * dv, q]); l.sort((a, b) => b[0] - a[0]);
+    const [mx, my] = Array.isArray(lado) ? lado : lado ? [-MAR[0], -MAR[1]] : MAR, du = mx / 32 + my / 16, dv = my / 16 - mx / 32, l = []; for (let q = 0; q < N * N; q++) if ((W.T[q] === 1 || W.T[q] === 8) && !W.oc[q]) l.push([(q % N - 21) * du + ((q / N | 0) - 21) * dv, q]); l.sort((a, b) => b[0] - a[0]);
     for (let i = 0; i < l.length && i < 160; i += 5) { const x = l[i][1] % N, y = l[i][1] / N | 0; if (M.rota(W, 22, 23, x, y)) return [x, y]; } return [22, 23];
   }
   // raízes: quem é a pessoa e de quem ela vem, até os avós, com nome que vale nas duas ilhas
@@ -52,11 +52,12 @@ const Povos = (() => {
   const ocupado = (A, B, k) => [A, B].some(W => W.dil?.k === k || W.resp?.k === k || W.pauta?.some(q => q.k === k));
   // assunto que o tempo resolveu sai da mesa antes do voto
   function venceu(W, O, P, k, c) {
-    if (k === 'viz_contato') return !!P.contato; if (!P.contato) return true; if (k === 'viz_comercio') return !!P.comercio || !!P.guerra; if (k === 'viz_alianca') return !!P.alianca || !!P.guerra; if (k === 'viz_exigir' || k === 'viz_ultimato') return !!P.guerra; if (k === 'viz_paz') return !P.guerra;
+    if (k.startsWith('arq_')) return !!M.ganchos.venceu?.(W, P, k, c);
+    if (k === 'viz_contato') return !!P.contato; if (!P.contato || M.ganchos.reino?.(P, k)) return true; if (k === 'viz_comercio') return !!P.comercio || !!P.guerra; if (k === 'viz_alianca') return !!P.alianca || !!P.guerra; if (k === 'viz_exigir' || k === 'viz_ultimato') return !!P.guerra; if (k === 'viz_paz') return !P.guerra;
     if (k === 'viz_amor') { const a = por(W, c?.a), b = por(O, c?.b); return !a || !b || !!a.par || !!b.par; } if (k === 'viz_espiao') return !por(O, c?.e); if (k === 'viz_fome') return !!P.guerra; return false;
   }
-  function limpar(W, O, P) { if (W.pauta?.length) W.pauta = W.pauta.filter(q => !venceu(W, O, P, q.k, q.c)); if (W.dil?.k.startsWith('viz_') && venceu(W, O, P, W.dil.k, W.ctx)) { W.dil = W.ctx = null; W.ev.push({ k: 'mapa' }); } }
-  const URG = ['viz_contato', 'viz_paz', 'viz_ultimato', 'viz_amor'];
+  function limpar(W, O, P) { if (W.pauta?.length) W.pauta = W.pauta.filter(q => !venceu(W, O, P, q.k, q.c)); if (/^(viz|arq)_/.test(W.dil?.k || '') && venceu(W, O, P, W.dil.k, W.ctx)) { W.dil = W.ctx = null; W.ev.push({ k: 'mapa' }); } }
+  const URG = ['viz_contato', 'viz_paz', 'viz_ultimato', 'viz_amor', 'viz_unir', 'viz_marchar', 'viz_tomar', 'viz_romper'];
   function convocar(W, k, x, c = {}, p) { const q = { k, x, c, p: p?.id || 0 }; W.pauta ||= []; if (W.pauta.length > 1 || W.pauta.some(z => z.k === k) || W.dil?.k === k) return false; W.pauta.push(q); return true; }
   function abrir(W) { if (W.dil || !W.pauta?.length || W.gente.length < 2) return; const y = ano(W); if (y >= W.proxD && y < W.proxD + 3 && !URG.includes(W.pauta[0].k)) return; const q = W.pauta.shift(); W.ctx = q.c; M.convocar(W, q.k, q.x, q.p); }
 
@@ -93,7 +94,7 @@ const Povos = (() => {
   }
   function acabar(A, B, P, quem) { // quem: o lado que pediu paz
     const G = P.guerra, Y = [A, B]; if (!G) return; P.guerra = null; P.barcos = P.barcos.filter(b => b.k !== 'tropa'); P.tregua = ano(A) + 24; muda(P, 22); P.humor = Math.max(P.humor, 6); const dif = G.mor[1 - quem] - G.mor[quem]; for (const W of Y) { W.pauta = (W.pauta || []).filter(q => q.k !== 'viz_paz'); for (const p of adultos(W, 10, 99)) lembrar(W, p, `A guerra com ${W === A ? B.nome : A.nome} acabou`, 2); }
-    if (dif > .25) { P.tributo = { de: quem, ate: ano(A) + 7 }; P.rancor = clamp(P.rancor + 10, 0, 90); conta(A, B, P, `${Y[quem].nome} pediu paz e vai pagar tributo a ${Y[1 - quem].nome} por sete anos.`); } else conta(A, B, P, `${A.nome} e ${B.nome} fizeram as pazes. Ninguém soube dizer quem ganhou.`); A.ev.push({ k: 'paz' });
+    if (M.ganchos.fimDeGuerra?.(A, B, P, G, quem, dif)) return; if (dif > .25) { P.tributo = { de: quem, ate: ano(A) + 7 }; P.rancor = clamp(P.rancor + 10, 0, 90); conta(A, B, P, `${Y[quem].nome} pediu paz e vai pagar tributo a ${Y[1 - quem].nome} por sete anos.`); } else conta(A, B, P, `${A.nome} e ${B.nome} fizeram as pazes. Ninguém soube dizer quem ganhou.`); A.ev.push({ k: 'paz' });
   }
 
   // ---------- barcos chegando ----------
@@ -115,7 +116,7 @@ const Povos = (() => {
     const y = ano(A), Y = [A, B]; if (B.alma) for (const p of B.gente) for (const k in B.alma) p.op[k] = clamp(p.op[k] + B.alma[k] * .009, -1, 1); // os valores da fundação passam de pais para filhos
     if (!P.contato) { if (P.espera && y - P.espera < 6 || ocupado(A, B, 'viz_contato')) return; if (y > 10 && Math.max(A.era, B.era) > 0 && R() < (y > 60 ? .7 : .22)) { P.espera = y; barco(P, (B.era > A.era) === (R() < .8) ? 1 : 0, 'contato', { dur: 14 }); } return; }
     P.rancor *= .94; P.humor = P.humor * .965 + rnd(-14, 14); const alvo = 4 + 60 * (afim(A, B) - .62) + P.humor + (P.comercio ? 12 : 0) + (P.alianca ? 14 : 0) + Math.min(14, P.lacos * 3) - P.rancor * .8 - Math.abs(A.era - B.era) * 3; P.lacos *= .97; if (!P.guerra) P.rel = clamp(P.rel + (alvo - P.rel) * .09 + rnd(-2.5, 2.5), -100, 100);
-    if (!P.guerra && R() < .05) atrito(A, B, P);
+    if (P.reino) return; if (!P.guerra && R() < .05) atrito(A, B, P);
     if (P.tributo) { if (y > P.tributo.ate) { P.tributo = null; conta(A, B, P, 'O último tributo da guerra foi pago.', 0); } else { const q = P.tributo.de, v = dar(Y[q], { com: 0 }, 'com', Math.min(7, Y[q].com * .1)); barco(P, q, 'carga', { q: v }); } }
     if (P.guerra) { if (!P.barcos.some(b => b.k === 'tropa')) barco(P, R() < .62 ? P.guerra.de : 1 - P.guerra.de, 'tropa', { dur: 11 }); if (y - P.guerra.a > 9) acabar(A, B, P, P.guerra.mor[0] < P.guerra.mor[1] ? 0 : 1); return; }
     if (P.comercio) {
@@ -162,6 +163,6 @@ const Povos = (() => {
     if (k === 'sonho') { muda(P, 20, -22); if (P.guerra) P.guerra.mor = P.guerra.mor.map(m => clamp(m - .12)); for (const Z of [A, B]) { M.op(Z, 'paz', .07); for (const p of adultos(Z, 10, 99)) if (R() < .5) lembrar(Z, p, 'Sonhei com alguém do outro lado do mar', 1.5); } conta(A, B, P, `Na mesma noite, ${A.nome} e ${B.nome} sonharam o mesmo sonho.`); }
     else { P.barcos = P.barcos.filter(b => b.k !== 'tropa'); P.guerra.mor = P.guerra.mor.map(m => clamp(m - .2)); conta(A, B, P, 'Uma névoa cobriu o mar por semanas. Os barcos de guerra se perderam e voltaram.'); if (Math.min(...P.guerra.mor) < .3) acabar(A, B, P, P.guerra.mor[0] < P.guerra.mor[1] ? 0 : 1); } return true;
   }
-  return { MAR, novo, fundar, passo, conversa, estado, poder, PODERES, praia, afim, convocar, _: { guerra, batalha, acabar, atravessar, barco, anual, RESP, CHEGA, copiar, trazer, casalPossivel, sangue, raizes, limpar, atrito } };
+  return { MAR, novo, fundar, passo, conversa, estado, poder, PODERES, praia, afim, convocar, _: { guerra, batalha, acabar, atravessar, barco, anual, RESP, CHEGA, copiar, trazer, casalPossivel, sangue, raizes, limpar, atrito, convocar, abrir, dar, muda } };
 })();
 if (typeof module !== 'undefined') module.exports = Povos;

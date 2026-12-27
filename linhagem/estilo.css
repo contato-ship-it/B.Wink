@@ -66,3 +66,6 @@ form.fl{display:flex;gap:8px}form.fl input{flex:1;min-width:0;height:48px;border
 .razao{display:flex;gap:12px;align-items:center}.razao p{flex:1;font-size:18px;font-weight:700;line-height:1.3}.antes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.antes>div{background:#e9f3f0;border-radius:14px;padding:10px 12px;display:grid;gap:2px;line-height:1.25;align-content:start}
 b.boa{color:var(--folha)}b.ruim{color:var(--coral)}.vont div.este b{color:var(--folha)}.vont div.este i{background:var(--folha)}section>.pod+.pod{margin-top:7px}section>p.fraca+.pod{margin-top:8px}
 #placa{max-width:calc(100% - 162px)}.sw{min-height:44px}.vont.pl div:not(.este) b{color:inherit}.vont.pl div:not(.este) i{background:var(--mar)}
+
+#arq{width:44px;height:44px;border-radius:50%;background:#0d3640;color:#fff;display:grid;place-items:center;box-shadow:0 3px 0 rgba(12,50,60,.28)}#topo{justify-content:flex-start}#ctl{margin-left:auto}#viz{max-width:calc(100% - 52px)}.mapa.toca{cursor:pointer}
+.pod+.pod{margin-top:8px}.moral+.pod{margin-top:12px}p+.moral{margin-top:12px}

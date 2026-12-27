@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Linhagem, um povo vivo</title>
-<meta name="claude:search" content="Jogo de simulação de civilização para celular, em português. Cinco famílias chegam a uma ilha; cada morador tem personalidade, memórias, amores, ofício e sonho próprios e decide sozinho o que fazer. O povo casa, tem filhos, vota leis, desenha a própria arquitetura, muda a geografia da ilha com canais, pontes, bosques e aterros, e atravessa sete eras, da fogueira ao foguete. Quem joga observa, conversa com os moradores, sopra no conselho e intervém com chuva, cura, raio ou inspiração. Outros nomes: god game, colônia, NPCs com IA, árvore genealógica.">
+<meta name="claude:search" content="Jogo de simulação de civilização para celular, em português. Cinco famílias chegam a uma ilha; cada morador tem personalidade, memórias, amores, ofício e sonho próprios e decide sozinho o que fazer. O povo casa, tem filhos, vota leis, desenha a própria arquitetura, muda a geografia da ilha com canais, pontes, rios, montes e aterros, descobre e povoa outras ilhas, junta terras por istmos e atravessa sete eras, da fogueira ao foguete. Quem joga observa, conversa com os moradores, sopra no conselho e intervém com chuva, cura, raio ou inspiração. Outros nomes: god game, colônia, NPCs com IA, árvore genealógica.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -20,6 +20,7 @@
     <button id="placa"><b id="vila"></b><span id="era"></span><i id="prog" aria-hidden="true"><s></s><s></s><s></s></i></button>
     <div id="ctl"><button id="pausa" aria-label="Pausar"></button><button id="vel" aria-label="Velocidade do tempo">1x</button><button id="mais" aria-label="Ajustes"></button></div>
     <div id="nums"><span id="nGente"></span><span id="nCom"></span><span id="nMat"></span><span id="nHu"></span></div>
+    <button id="arq" aria-label="Mapa do arquipélago"></button>
     <button id="viz" hidden></button>
     <button id="plano" aria-label="O plano do povo" hidden></button>
   </header>
@@ -38,6 +39,8 @@
 <script src="mundo.js"></script>
 <script src="mente.js"></script>
 <script src="povos.js"></script>
+<script src="arquipelago.js"></script>
+<script src="reino.js"></script>
 <script src="arte.js"></script>
 <script src="bichos.js"></script>
 <script src="casas.js"></script>
