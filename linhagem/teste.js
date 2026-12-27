@@ -1,5 +1,5 @@
 // Simula povos inteiros: node teste.js [povos] [anos]
-const M = require('./mundo.js'), n = +process.argv[2] || 3, A = +process.argv[3] || 420;
+require('./mente.js'); const M = require('./mundo.js'), n = +process.argv[2] || 3, A = +process.argv[3] || 420;
 for (let r = 0; r < n; r++) { const W = M.novo(), t0 = Date.now(), eras = []; let e = 0, minP = 99, maxP = 0, nasc = 0, mort = 0, seg = 0;
   while (M.ano(W) < A) { M.passo(W, .25); for (const v of W.ev) { if (v.k === 'nasc') nasc++; if (v.k === 'morte') mort++; if (v.k === 'fim') eras.push('foguete ' + M.ano(W)); } W.ev = []; if (W.era > e) { e = W.era; eras.push(`${M.ERAS[e].nome} ${M.ano(W)}`); } minP = Math.min(minP, W.gente.length); maxP = Math.max(maxP, W.gente.length); if (W.gente.some(p => isNaN(p.x + p.hu + p.hp + W.com))) throw Error('NaN'); }
   const of = {}; for (const p of W.gente) of[p.of] = (of[p.of] || 0) + 1; const pr = {}; for (const b of W.predios) pr[b.k] = (pr[b.k] || 0) + 1;
