@@ -79,8 +79,8 @@ const Toque = (() => {
   const folha = {
     // o quanto dela aparece quando parada: a câmera usa para enquadrar
     get visivel() { return aberta ? max(0, alt - pouso()) : 0; }, get aberta() { return aberta; }, get mexe() { return !!dg || !fy.parada(); }, get emMeia() { return em && meia() > 0; }, set aoMudar(f) { ao = f; },
-    // f: parte da tela que a meia altura ocupa; 0 abre inteira
-    entra(nova_, f, seco) { if (fim) { const g = fim; fim = null; g(true); } fr = f; aberta = true; dg = null; alt = el().offsetHeight; if (nova_) { em = f > 0; fy.poe(seco || calmo ? pouso() : alt + 24); } else if (!f) em = false; fy.resp = .36; fy.zeta = .84; assenta(); pinta(); }, inteira() { if (em) { em = false; assenta(); } },
+    // f: parte da tela que a meia altura ocupa; 0 abre inteira. baixa: pousa na meia altura mesmo vindo de outra folha
+    entra(nova_, f, seco, baixa) { if (fim) { const g = fim; fim = null; g(true); } fr = f; aberta = true; dg = null; alt = el().offsetHeight; if (nova_) { em = f > 0; fy.poe(seco || calmo ? pouso() : alt + 24); } else if (baixa) em = f > 0; else if (!f) em = false; fy.resp = .36; fy.zeta = .84; assenta(); pinta(); }, inteira() { if (em) { em = false; assenta(); } },
     sai(f, seco) { aberta = false; dg = null; if (seco || calmo) { fy.poe(alt + 24); fim = null; f(); el().style.transform = ''; ult = ''; return; } fim = f; fy.a = alt + 24; fy.resp = .27; fy.zeta = 1; },
     passo(dt) { if (dg || !aberta && !fim) return; if (aberta && fy.parada()) { if (fy.x !== fy.a) { fy.poe(fy.a); pinta(); } return; } fy.passo(dt); pinta(); if (fim && fy.x > alt) { const f = fim; fim = null; f(); el().style.transform = ''; ult = ''; } },
     liga(fecha) {
