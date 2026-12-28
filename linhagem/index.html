@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Linhagem, um povo vivo</title>
+<meta name="claude:search" content="Jogo de simulação de civilização para celular, em português. Cinco famílias chegam a uma ilha; cada morador tem personalidade, memórias, amores e ofício próprios e decide sozinho o que fazer. O povo casa, tem filhos, vota leis, desenha a própria arquitetura, muda a geografia, povoa outras ilhas, junta terras e descobre 57 tecnologias, da fogueira à cidade no céu. Quem joga conversa com os moradores, fala com o povo inteiro, ensina, pede tecnologias e invenções e intervém sem limite. Outros nomes: god game, colônia, NPCs com IA, árvore genealógica, árvore tecnológica.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Linhagem">
+<meta name="theme-color" content="#14355c">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rakkas&family=Alegreya+Sans:ital,wght@0,500;0,700;0,800;1,500&display=swap">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div id="tela">
+  <canvas id="cv3" aria-hidden="true"></canvas>
+  <canvas id="cv" aria-label="A ilha vista de cima. Arraste para mover, use dois dedos para aproximar e toque em alguém para conhecer"></canvas>
+  <header id="topo">
+    <div id="linha" aria-hidden="true"></div>
+    <button id="placa" aria-label="Mostrar ritmo do tempo, números, ilhas e ajustes" aria-expanded="false"><b id="vila"></b><span id="era"></span></button>
+    <div id="alertas" role="status"></div>
+    <button id="rumo" hidden></button>
+    <button id="viz" class="band" hidden></button>
+    <button id="tempo" class="band" aria-expanded="false"></button>
+    <button id="meu" hidden></button>
+    <button id="norte" aria-label="Voltar o mapa para o norte" hidden></button>
+    <div id="puxa" hidden>
+      <div id="linha2" aria-hidden="true"></div>
+      <div id="ctl"><button id="pausa" class="band"></button><button class="band" data-v="1"></button><button class="band" data-v="3"></button><button class="band" data-v="10"></button><button id="arq" class="band"></button><button id="camera" class="band"></button><button id="mais" class="band"></button></div>
+      <div id="nums"><span id="nGente"></span><span id="nCom"></span><span id="nMat"></span><span id="nHu"></span></div>
+      <button id="prox" hidden></button>
+    </div>
+  </header>
+  <div id="faixa" role="status" hidden><i aria-hidden="true"></i><em></em><b></b><span></span><div></div></div>
+  <div id="mira" role="status" hidden><span></span><button>Cancelar</button></div>
+  <div id="baixo">
+    <div id="avisos" role="log" aria-live="polite"></div>
+    <div id="rogo" class="cartao" hidden></div>
+    <div id="cons" class="cartao" hidden></div>
+    <nav id="doca" aria-label="Principal"><button data-f="povo" class="band"></button><button data-f="voz" class="band"></button><button data-f="historia" class="band"></button></nav>
+  </div>
+  <button id="cine" aria-label="Fechar a cena" hidden><b id="cT"></b><span id="cS" aria-live="polite"></span></button>
+  <section id="folha" hidden aria-modal="false" role="dialog"><i id="fB" aria-hidden="true"></i><header><div id="fT"></div><button id="fX" aria-label="Fechar"></button></header><div id="fC"></div><div id="fR"></div></section>
+  <div id="foto" hidden></div>
+  <button id="abertura" hidden></button>
+</div>
+<script src="mundo.js"></script>
+<script src="mente.js"></script>
+<script src="saidas.js"></script>
+<script src="invento.js"></script>
+<script src="povos.js"></script>
+<script src="arquipelago.js"></script>
+<script src="reino.js"></script>
+<script src="vida.js"></script>
+<script src="tecnica.js"></script>
+<script src="arcos.js"></script>
+<script src="arte.js"></script>
+<script src="bichos.js"></script>
+<script src="casas.js"></script>
+<script src="forja.js"></script>
+<script src="maquinas.js"></script>
+<script src="natureza.js"></script>
+<script src="tres.js"></script>
+<script src="palco.js"></script>
+<script src="terra3.js"></script>
+<script src="flora3.js"></script>
+<script src="casas3.js"></script>
+<script src="obras3.js"></script>
+<script src="bichos3.js"></script>
+<script src="gente3.js"></script>
+<script src="luz3.js"></script>
+<script src="toque.js"></script>
+<script src="voz.js"></script>
+<script src="icones.js"></script>
+<script src="rosto.js"></script>
+<script src="jogo.js"></script>
+</body>
+</html>
